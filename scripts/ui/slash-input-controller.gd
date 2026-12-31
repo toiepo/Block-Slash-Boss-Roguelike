@@ -53,6 +53,13 @@ func update_drag(local_pos: Vector2, grid_origin: Vector2, cell_px: float) -> bo
 		var step_v: Vector2i = _next_step_toward(cur, target)
 		if slasher.step_vertex(step_v):
 			changed = true
+		elif cur.x != target.x and cur.y != target.y:
+			# Fallback to the alternate orthogonal axis when the primary axis is locked after turning.
+			var alt_v: Vector2i = cur + (Vector2i(0, signi(target.y - cur.y)) if step_v.x != cur.x else Vector2i(signi(target.x - cur.x), 0))
+			if slasher.step_vertex(alt_v):
+				changed = true
+			else:
+				break
 		else:
 			break
 
@@ -130,3 +137,21 @@ static func _next_step_toward(cur: Vector2i, target: Vector2i) -> Vector2i:
 	if absi(dx) >= absi(dy):
 		return cur + Vector2i(signi(dx), 0)
 	return cur + Vector2i(0, signi(dy))
+
+
+static func is_point_in_piece(pos: Vector2, piece: BlockPiece, origin: Vector2, cell_px: float) -> bool:
+	if piece == null: return false
+	for entry in piece.cells:
+		if Rect2(origin + Vector2(int(entry["x"]), int(entry["y"])) * cell_px, Vector2(cell_px, cell_px)).has_point(pos):
+			return true
+	return false
+
+
+static func dist_to_border_vertex(pos: Vector2, piece: BlockPiece, origin: Vector2, cell_px: float) -> float:
+	if piece == null: return 99999.0
+	var best: float = 99999.0
+	for vy in range(piece.height + 1):
+		for vx in range(piece.width + 1):
+			if GridSeamSlasher.is_border_vertex(Vector2i(vx, vy), piece.width, piece.height):
+				best = minf(best, pos.distance_to(origin + Vector2(vx, vy) * cell_px))
+	return best

@@ -15,6 +15,7 @@ func _init() -> void:
 
 func _run_all() -> void:
 	_test_boss_normal_attack_3_turns()
+	_test_no_double_hit_after_boss_attack()
 	_test_victory_priority_over_mid_turn_stuck()
 	_test_defeat_from_boss_attack_and_slam()
 	_test_autosave_round_trip_and_corruption()
@@ -70,6 +71,22 @@ func _test_boss_normal_attack_3_turns() -> void:
 	_assert_eq(Bitboard64.get_full_lines(gc.board_state.board)["clear_count"], 0, "garbage creates no full lines")
 
 
+func _test_no_double_hit_after_boss_attack() -> void:
+	var gc := _make_gc(77)
+	gc.board_state.clear_all()
+	for y in range(8):
+		for x in range(8):
+			if (x + y) % 2 == 0 and not (x == 0 and y == 0): gc.board_state.set_cell(x, y, CellData.normal())
+	gc.player_hp = 100; gc.boss.turns_left = 1
+	var dead_flag := {"hit": false}
+	gc.true_deadlock_triggered.connect(func(_r: BlockPiece) -> void: dead_flag["hit"] = true)
+	gc.begin_turn(_make_rect(1, 1))
+	gc.place_piece(0, 0, 0)
+	_assert_true(not bool(dead_flag["hit"]), "no True Deadlock stacked after Boss attack")
+	_assert_eq(gc.player_hp, 85, "only -15 HP taken (not -35 HP)")
+	_assert_true(not DeadlockSolver.is_true_deadlock(gc.board_state, gc.root_piece), "spawned block after Boss attack is playable")
+
+
 func _test_victory_priority_over_mid_turn_stuck() -> void:
 	var gc := _make_gc(33)
 	gc.board_state.clear_all()
@@ -120,19 +137,12 @@ func _test_defeat_from_boss_attack_and_slam() -> void:
 
 func _test_autosave_round_trip_and_corruption() -> void:
 	var gc := _make_gc(66)
-	gc.board_state.clear_all()
-	gc.board_state.set_cell(0, 0, CellData.sword())
-	gc.boss.hp = 420
-	gc.player_hp = 77
-	gc.combo_streak = 2
-	gc.turn_count = 4
+	gc.board_state.clear_all(); gc.board_state.set_cell(0, 0, CellData.sword())
+	gc.boss.hp = 420; gc.player_hp = 77; gc.combo_streak = 2; gc.turn_count = 4
 	gc.begin_turn(_make_rect(3, 2))
-	var pa := _make_rect(1, 1)
-	var pb := _make_rect(2, 1)
-	gc.apply_cut(pa, pb, {"was_uncut": false, "was_straight_cut": true})
-	gc.place_piece(1, 5, 5)  # Save occurs right after Piece 1 placed
+	gc.apply_cut(_make_rect(1, 1), _make_rect(2, 1), {"was_uncut": false, "was_straight_cut": true})
+	gc.place_piece(1, 5, 5)
 	_assert_eq(gc.phase, GameController.Phase.PIECE_1_PLACED, "saved in PIECE_1_PLACED")
-
 	var restored := GameController.new(SaveManager.new(TMP_SAVE, TMP_SETTINGS))
 	_assert_true(restored.try_resume_run(), "resumes cleanly from autosave")
 	_assert_eq(restored.board_state.board, gc.board_state.board, "board bitboard matches 100%")
@@ -142,17 +152,9 @@ func _test_autosave_round_trip_and_corruption() -> void:
 	_assert_eq(restored.turn_count, 4, "turn_count restored")
 	_assert_eq(restored.phase, GameController.Phase.PIECE_1_PLACED, "phase restored")
 	_assert_true(restored.placed_a and not restored.placed_b, "Piece 2 remains unplaced")
-
-	# Corrupt JSON fallback
-	var f := FileAccess.open(TMP_SAVE, FileAccess.WRITE)
-	f.store_string("{not valid json!!!")
-	f.flush()
+	var f := FileAccess.open(TMP_SAVE, FileAccess.WRITE); f.store_string("{not valid json!!!"); f.flush()
 	_assert_true(not restored.try_resume_run(), "corrupt JSON safely ignored")
-
-	# Wrong save_version fallback
-	var f2 := FileAccess.open(TMP_SAVE, FileAccess.WRITE)
-	f2.store_string(JSON.stringify({"save_version": 999}))
-	f2.flush()
+	var f2 := FileAccess.open(TMP_SAVE, FileAccess.WRITE); f2.store_string(JSON.stringify({"save_version": 999})); f2.flush()
 	_assert_true(not restored.try_resume_run(), "mismatched save_version safely ignored")
 
 
@@ -173,24 +175,14 @@ func _test_result_popup_cooldown() -> void:
 
 func _test_procedural_sfx_headless() -> void:
 	var sfx := ProceduralSfx.new()
-	root.add_child(sfx)
-	await process_frame
+	root.add_child(sfx); await process_frame
 	_assert_true(sfx.is_headless_safe(), "ProceduralSfx detects headless mode safely")
-	sfx.play_slash_snap()
-	sfx.play_place_piece()
-	sfx.play_line_clear(3)
-	sfx.play_boss_hit()
-	sfx.play_victory()
-	sfx.play_defeat()
-	sfx.set_muted(true)
-	_assert_true(sfx.is_muted(), "mute toggle updates state")
-	sfx.set_muted(false)
-	_assert_true(not sfx.is_muted(), "unmute updates state")
-	root.remove_child(sfx)
-	sfx.free()
-
+	sfx.play_slash_snap(); sfx.play_place_piece(); sfx.play_line_clear(3)
+	sfx.play_boss_hit(); sfx.play_victory(); sfx.play_defeat()
+	sfx.set_muted(true); _assert_true(sfx.is_muted(), "mute toggle updates state")
+	sfx.set_muted(false); _assert_true(not sfx.is_muted(), "unmute updates state")
+	root.remove_child(sfx); sfx.free()
 
 func _cleanup_temp_files() -> void:
 	for p in [TMP_SAVE, TMP_SETTINGS]:
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+		if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))

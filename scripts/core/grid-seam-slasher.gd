@@ -47,10 +47,10 @@ func step_vertex(next_v: Vector2i) -> bool:
 		has_turned = SlashBfsHelper.path_has_turn(path)
 		return true
 
-	# Reject self-intersection and extending past a border-to-border cut.
+	# Reject self-intersection and extending past a border-to-border cut (ignore slides along start border).
 	if path.has(next_v):
 		return false
-	if path.size() >= 2 and is_border_vertex(last, w, h):
+	if path.size() >= 2 and is_border_vertex(last, w, h) and not _all_on_same_border(path, w, h):
 		return false
 
 	if path.size() >= 2:
@@ -154,6 +154,16 @@ static func _try_record_split(piece: BlockPiece, cut_path: Array[Vector2i], seen
 	seen[key] = true
 	res["path"] = cut_path
 	out.append(res)
+
+
+static func _all_on_same_border(pts: Array[Vector2i], w: int, h: int) -> bool:
+	var l := true; var r := true; var t := true; var b := true
+	for v in pts:
+		if v.x != 0: l = false
+		if v.x != w: r = false
+		if v.y != 0: t = false
+		if v.y != h: b = false
+	return l or r or t or b
 
 
 static func _invalid_result(components: int) -> Dictionary:

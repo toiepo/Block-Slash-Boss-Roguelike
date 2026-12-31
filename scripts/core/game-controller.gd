@@ -75,6 +75,9 @@ func begin_turn(forced_piece: BlockPiece = null, guarantee_playable: bool = fals
 	slash_context = GridSeamSlasher.make_uncut_context()
 	root_piece = forced_piece if forced_piece != null else _pick_piece(guarantee_playable)
 	if forced_piece == null and guarantee_playable:
+		if DeadlockSolver.is_true_deadlock(board_state, root_piece):
+			board_state.clear_3x3(Bitboard64.find_densest_3x3(board_state.board))
+			root_piece = _pick_piece(true)
 		_save(); state_changed.emit(); return
 	if DeadlockSolver.is_true_deadlock(board_state, root_piece):
 		true_deadlock_triggered.emit(root_piece)
@@ -132,30 +135,28 @@ func place_piece(slot_id: int, gx: int, gy: int) -> bool:
 func get_stats() -> Dictionary:
 	return {"turns": turn_count, "total_damage": total_damage_dealt, "max_combo": max_combo, "player_hp": player_hp, "boss_hp": boss.hp}
 
-
 func serialize() -> Dictionary:
 	return {
 		"board": board_state.to_dict(), "boss": boss.serialize(),
 		"player_hp": player_hp, "combo_streak": combo_streak, "max_combo": max_combo,
 		"turn_count": turn_count, "total_damage_dealt": total_damage_dealt, "phase": phase,
 		"root_piece": root_piece.to_dict() if root_piece != null else {},
-		"piece_a": piece_a.to_dict() if piece_a != null else null,
-		"piece_b": piece_b.to_dict() if piece_b != null else null,
+		"piece_a": piece_a.to_dict() if piece_a != null else null, "piece_b": piece_b.to_dict() if piece_b != null else null,
 		"placed_a": placed_a, "placed_b": placed_b,
 		"slash_context": slash_context, "turn_had_clear": turn_had_clear, "soft_stuck": soft_stuck,
 	}
 
-
 func _advance_after_turn() -> void:
 	if not turn_had_clear: combo_streak = 0
 	var b_act: Dictionary = boss.tick_turn()
-	if bool(b_act["acted"]):
+	var boss_acted: bool = bool(b_act["acted"])
+	if boss_acted:
 		var dmg: int = int(b_act["dmg"])
 		player_hp = maxi(0, player_hp - dmg)
 		var trash: Array[Vector2i] = board_state.spawn_garbage(rng, int(b_act["garbage_count"]))
 		boss_attacked.emit(dmg, trash)
 		if player_hp <= 0: _end_defeat(); return
-	turn_count += 1; begin_turn(null, false)
+	turn_count += 1; begin_turn(null, boss_acted)
 
 
 func _trigger_boss_slam(reason: String) -> void:
@@ -167,19 +168,23 @@ func _trigger_boss_slam(reason: String) -> void:
 	if player_hp <= 0: _end_defeat(); return
 	turn_count += 1; begin_turn(null, true)
 
-
 func _end_defeat() -> void:
 	phase = Phase.DEFEAT; save_manager.clear_save()
 	state_changed.emit(); match_ended.emit(false, get_stats())
 
-
 func _pick_piece(guarantee_playable: bool) -> BlockPiece:
-	var first: BlockPiece = BlockTemplates.roll_random_piece(rng)
-	if not guarantee_playable or not DeadlockSolver.is_true_deadlock(board_state, first): return first
-	for i in range(BlockTemplates.get_template_count()):
-		var cand: BlockPiece = BlockTemplates.build_piece(i, rng)
-		if not DeadlockSolver.is_true_deadlock(board_state, cand): return cand
-	return first
+	var n: int = BlockTemplates.get_template_count()
+	var scan_count: int = n if guarantee_playable else mini(5, n)
+	var off: int = rng.randi_range(0, n - 1)
+	var first_piece: BlockPiece = null; var fallback_playable: BlockPiece = null; var best_count: int = -1
+	for i in range(scan_count):
+		var cand: BlockPiece = BlockTemplates.build_piece((off + i) % n, rng)
+		if first_piece == null: first_piece = cand
+		var q: Dictionary = DeadlockSolver.evaluate_spawn_quality(board_state, cand)
+		if bool(q["comfortable"]): return cand
+		if bool(q["playable"]) and int(q["playable_count"]) > best_count:
+			best_count = int(q["playable_count"]); fallback_playable = cand
+	return fallback_playable if fallback_playable != null else first_piece
 
 
 func _resolve_slot_piece(slot_id: int) -> BlockPiece:

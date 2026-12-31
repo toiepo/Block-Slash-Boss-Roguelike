@@ -136,37 +136,28 @@ size_flags_vertical = 3
 size_flags_stretch_ratio = 0.48
 script = ExtResource("2_board")
 
-[node name="BottomArea" type="VBoxContainer" parent="MainLayout"]
+[node name="CuttingBoardView" type="Control" parent="MainLayout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.32
-theme_override_constants/separation = 8
-
-[node name="CuttingBoardView" type="Control" parent="MainLayout/BottomArea"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
 script = ExtResource("3_cut")
 
-[node name="ActionRow" type="HBoxContainer" parent="MainLayout/BottomArea"]
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="UndoCutButton" type="Button" parent="MainLayout/BottomArea/ActionRow"]
+[node name="UndoCutButton" type="Button" parent="MainLayout/CuttingBoardView"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -64.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 60.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 28
 disabled = true
-text = "Hủy cắt (Undo)"
-
-[node name="WholeBlockButton" type="Button" parent="MainLayout/BottomArea/ActionRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Đặt nguyên khối (x1.5)"
+text = "↩"
 
 [node name="DragDropController" type="Control" parent="."]
 unique_name_in_owner = true

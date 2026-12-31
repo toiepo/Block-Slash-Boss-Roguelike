@@ -7,7 +7,6 @@ extends Control
 @onready var board_view: BoardView = %BoardView
 @onready var cutting_board: CuttingBoardView = %CuttingBoardView
 @onready var undo_cut_button: Button = %UndoCutButton
-@onready var whole_block_button: Button = %WholeBlockButton
 @onready var drag_controller: DragDropController = %DragDropController
 @onready var result_popup: ResultPopup = %ResultPopup
 @onready var sfx: ProceduralSfx = %ProceduralSfx
@@ -29,7 +28,6 @@ func _ready() -> void:
 	drag_controller.piece_dropped.connect(_on_piece_dropped)
 	drag_controller.drag_cancelled.connect(_on_drag_cancelled)
 	undo_cut_button.pressed.connect(_on_undo_cut_pressed)
-	whole_block_button.button_down.connect(_on_whole_block_button_down)
 
 	controller.state_changed.connect(_sync_all_views)
 	controller.damage_dealt.connect(_on_damage_dealt)
@@ -65,12 +63,13 @@ func _sync_cutting_board() -> void:
 
 func _update_action_buttons() -> void:
 	var can_undo: bool = (controller.phase == GameController.Phase.SLASHED)
+	undo_cut_button.visible = can_undo
 	undo_cut_button.disabled = not can_undo
 	var can_whole: bool = (
 		controller.phase == GameController.Phase.READY
 		and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece)
 	)
-	whole_block_button.disabled = not can_whole
+	cutting_board.set_can_drag_whole(can_whole)
 	if _undo_pulse_tween != null and _undo_pulse_tween.is_valid():
 		_undo_pulse_tween.kill()
 		undo_cut_button.modulate = Color.WHITE
@@ -91,22 +90,16 @@ func _on_undo_cut_pressed() -> void:
 		hud_view.set_status("Đã ghép lại khối — Chọn đường cắt mới")
 
 
-func _on_whole_block_button_down() -> void:
-	if controller.phase != GameController.Phase.READY or controller.root_piece == null or drag_controller.is_busy():
-		return
-	if not DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece):
-		return
-	cutting_board.set_hidden_slot(0)
-	drag_controller.start_drag(
-		0, controller.root_piece, get_global_mouse_position(),
-		cutting_board.get_whole_origin_global(), GridSeamSlasher.make_uncut_context(), controller.combo_streak
-	)
-
-
 func _on_piece_drag_started(slot_id: int, piece: BlockPiece, ptr_global: Vector2, origin_global: Vector2) -> void:
-	if drag_controller.is_busy() or controller.phase not in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]:
-		cutting_board.set_hidden_slot(-1)
+	if drag_controller.is_busy():
+		cutting_board.set_hidden_slot(-1); return
+	if slot_id == 0:
+		if controller.phase != GameController.Phase.READY:
+			cutting_board.set_hidden_slot(-1); return
+		drag_controller.start_drag(0, piece, ptr_global, origin_global, GridSeamSlasher.make_uncut_context(), controller.combo_streak)
 		return
+	if controller.phase not in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]:
+		cutting_board.set_hidden_slot(-1); return
 	drag_controller.start_drag(slot_id, piece, ptr_global, origin_global, controller.slash_context, controller.combo_streak)
 
 

@@ -2,6 +2,8 @@
 .godot/
 *.translation
 export_presets.cfg
+builds/
+*.apk
 
 # OS files
 .DS_Store

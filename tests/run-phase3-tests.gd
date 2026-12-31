@@ -63,6 +63,11 @@ func _test_slash_input_controller() -> void:
 	_assert_true(sic.slasher.has_turned, "turned down")
 	sic.update_drag(origin + Vector2(50, 50), origin, cell_px)
 	_assert_true(not sic.slasher.has_turned, "backtrack resets has_turned")
+	# Diagonal drag fallback after turn lock continues along allowed vertical axis.
+	sic.update_drag(origin + Vector2(50, 100), origin, cell_px)
+	_assert_true(sic.slasher.has_turned, "turned down again")
+	_assert_true(sic.update_drag(origin + Vector2(100, 150), origin, cell_px), "diagonal swipe falls back to allowed axis")
+	_assert_eq(sic.get_path()[sic.get_path().size() - 1], Vector2i(1, 3), "diagonal fallback reaches bottom border")
 
 
 func _test_board_view_preview_cache() -> void:
@@ -94,11 +99,23 @@ func _test_game_screen_scene_and_rules() -> void:
 	await process_frame
 
 	gs.controller.start_new_run(42)
-	_assert_true(gs.undo_cut_button.disabled, "Undo Cut disabled in WHOLE mode")
+	_assert_true(gs.find_child("WholeBlockButton", true, false) == null, "WholeBlockButton removed")
+	_assert_true(not gs.undo_cut_button.visible and gs.undo_cut_button.disabled, "Undo icon hidden & disabled in READY mode")
+	var drag_slot := {"id": -1}
+	gs.cutting_board.piece_drag_started.connect(func(sid: int, _p: BlockPiece, _pg: Vector2, _og: Vector2) -> void: drag_slot["id"] = sid)
+	gs.cutting_board.set_can_drag_whole(true)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = true
+	var c0: Dictionary = gs.cutting_board.root_piece.cells[0]
+	var cell_px: float = gs.cutting_board.get_whole_cell_px()
+	ev.position = (gs.cutting_board.get_whole_origin_global() - gs.cutting_board.global_position) + Vector2(float(c0["x"]) + 0.5, float(c0["y"]) + 0.5) * cell_px
+	gs.cutting_board._gui_input(ev)
+	_assert_eq(int(drag_slot["id"]), 0, "pressing cell center drags whole block (slot 0)")
+	gs.drag_controller._finish_drag()
 	var pa: BlockPiece = _make_rect(1, 1)
 	var pb: BlockPiece = _make_rect(2, 2)
 	gs.controller.apply_cut(pa, pb, {"was_uncut": false})
-	_assert_true(not gs.undo_cut_button.disabled, "Undo Cut enabled after split before placement")
+	_assert_true(gs.undo_cut_button.visible and not gs.undo_cut_button.disabled, "Undo icon visible & enabled after split")
 
 	var mid_flag := {"hit": false}
 	gs.controller.mid_turn_stuck_triggered.connect(func(_rem: BlockPiece) -> void: mid_flag["hit"] = true)
@@ -113,7 +130,7 @@ func _test_game_screen_scene_and_rules() -> void:
 	_assert_true(bool(mid_flag["hit"]), "Mid-turn Stuck signal emitted when Piece 2 cannot fit")
 	_assert_eq(gs.controller.player_hp, 80, "Boss slam deducts 20 HP on Mid-turn Stuck")
 	_assert_eq(gs.controller.combo_streak, 0, "Boss slam resets combo to 0")
-	_assert_true(gs.undo_cut_button.disabled, "Undo Cut stays disabled after Piece 1 locked / new turn")
+	_assert_true(not gs.undo_cut_button.visible and gs.undo_cut_button.disabled, "Undo icon hidden after Piece 1 locked / new turn")
 
 	var dead_flag := {"hit": false}
 	gs.controller.true_deadlock_triggered.connect(func(_r: BlockPiece) -> void: dead_flag["hit"] = true)

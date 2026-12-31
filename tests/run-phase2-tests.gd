@@ -95,6 +95,11 @@ func _test_backtrack_and_turn_lock() -> void:
 	_assert_true(slasher.step_vertex(Vector2i(1, 0)), "turn up allowed after backtrack")
 	_assert_true(slasher.has_turned, "has_turned true on new turn")
 	_assert_true(bool(slasher.evaluate_current()["valid"]), "backtracked L-cut evaluates valid")
+	# Sliding along starting border does not lock cut before entering interior.
+	var sl2 := GridSeamSlasher.new()
+	_assert_true(sl2.start_cut(_make_rect(3, 3), Vector2i(0, 0)), "start corner border")
+	_assert_true(sl2.step_vertex(Vector2i(1, 0)), "slide along top border allowed")
+	_assert_true(sl2.step_vertex(Vector2i(1, 1)), "enter interior after border slide allowed")
 
 
 func _test_enumeration_dedup_all_templates() -> void:
@@ -135,6 +140,10 @@ func _test_soft_mid_uncut_and_true_deadlock() -> void:
 	_assert_true(not DeadlockSolver.is_true_deadlock(BoardState.new(), rect4x2), "0-cut fits empty board")
 	# Checkerboard: 4/8 cells per row/col, only isolated 1x1 gaps -> no split of 4x2 fits or clears a line.
 	_assert_true(DeadlockSolver.is_true_deadlock(_make_checkerboard(), rect4x2), "checkerboard is True Deadlock for 4x2")
+	var q_dead: Dictionary = DeadlockSolver.evaluate_spawn_quality(_make_checkerboard(), rect4x2)
+	_assert_true(not bool(q_dead["playable"]) and not bool(q_dead["comfortable"]), "spawn quality flags deadlocked block")
+	var q_good: Dictionary = DeadlockSolver.evaluate_spawn_quality(BoardState.new(), rect4x2)
+	_assert_true(bool(q_good["playable"]) and bool(q_good["comfortable"]), "spawn quality flags comfortable block")
 
 
 func _test_damage_calculator() -> void:
