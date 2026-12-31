@@ -9,7 +9,7 @@
 ## Overview
 
 - **Priority:** High
-- **Status:** pending
+- **Status:** done
 - **Description:** Implement the pure GDScript grid-seam slasher (straight + 90° L-cut with BFS 2-component validation), the exact Deadlock Solver (0-cut / straight / L-cut, deduplicated pairs, both placement orders with early exit, Soft-Stuck vs True Deadlock vs Mid-turn Deadlock), and the MVP v0.1 Damage Calculator.
 
 ## Key Insights
@@ -92,10 +92,10 @@ DamageCalculator ──computes preview & final DMG from cleared cells + flags
 
 ## Todo List
 
-- [ ] Implement `grid-seam-slasher.gd` (path rules, backtrack, BFS split)
-- [ ] Implement `deadlock-solver.gd` (enumeration, dedup, A→B / B→A, states)
-- [ ] Implement `damage-calculator.gd` (exact MVP v0.1 formula)
-- [ ] Add Phase 2 tests and benchmark in `tests/run-core-tests.gd`
+- [x] Implement `grid-seam-slasher.gd` (path rules, backtrack, BFS split)
+- [x] Implement `deadlock-solver.gd` (enumeration, dedup, A→B / B→A, states)
+- [x] Implement `damage-calculator.gd` (exact MVP v0.1 formula)
+- [x] Add Phase 2 tests and benchmark in `tests/run-phase2-tests.gd`
 
 ## Success Criteria
 

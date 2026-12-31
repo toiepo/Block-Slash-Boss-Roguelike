@@ -1,0 +1,160 @@
+class_name GridSeamSlasher
+extends RefCounted
+
+## Interactive and static grid-seam slash engine on a piece's (W+1) x (H+1) seam lattice.
+## Allows straight cuts and 90-degree L-cuts from outer border to outer border yielding 2 pieces.
+
+var root_piece: BlockPiece = null
+var path: Array[Vector2i] = []
+var has_turned: bool = false
+var is_active: bool = false
+
+
+func reset() -> void:
+	root_piece = null
+	path.clear()
+	has_turned = false
+	is_active = false
+
+
+func start_cut(piece: BlockPiece, start_vertex: Vector2i) -> bool:
+	reset()
+	if piece == null or piece.cells.is_empty():
+		return false
+	if not is_border_vertex(start_vertex, piece.width, piece.height):
+		return false
+	root_piece = piece
+	path.append(start_vertex)
+	is_active = true
+	return true
+
+
+func step_vertex(next_v: Vector2i) -> bool:
+	if not is_active or root_piece == null or path.is_empty():
+		return false
+	var w: int = root_piece.width
+	var h: int = root_piece.height
+	if next_v.x < 0 or next_v.x > w or next_v.y < 0 or next_v.y > h:
+		return false
+
+	var last: Vector2i = path[path.size() - 1]
+	if absi(next_v.x - last.x) + absi(next_v.y - last.y) != 1:
+		return false
+
+	# Backtrack cleanly; recompute has_turned so backing across the corner unlocks turning.
+	if path.size() >= 2 and next_v == path[path.size() - 2]:
+		path.pop_back()
+		has_turned = SlashBfsHelper.path_has_turn(path)
+		return true
+
+	# Reject self-intersection and extending past a border-to-border cut.
+	if path.has(next_v):
+		return false
+	if path.size() >= 2 and is_border_vertex(last, w, h):
+		return false
+
+	if path.size() >= 2:
+		var prev_axis: int = SlashBfsHelper.segment_axis(path[path.size() - 2], last)
+		var next_axis: int = SlashBfsHelper.segment_axis(last, next_v)
+		if next_axis != prev_axis:
+			if has_turned:
+				return false
+			has_turned = true
+
+	path.append(next_v)
+	return true
+
+
+func get_path() -> Array[Vector2i]:
+	return path.duplicate()
+
+
+func evaluate_current() -> Dictionary:
+	if root_piece == null:
+		return _invalid_result(0)
+	return evaluate_path(root_piece, path)
+
+
+static func is_border_vertex(v: Vector2i, w: int, h: int) -> bool:
+	return SlashBfsHelper.is_border_vertex(v, w, h)
+
+
+static func make_uncut_context() -> Dictionary:
+	return {
+		"was_uncut": true,
+		"was_straight_cut": false,
+		"equal_sizes": false,
+		"cut_adjacent_count": 0,
+	}
+
+
+static func evaluate_path(piece: BlockPiece, cut_path: Array[Vector2i]) -> Dictionary:
+	if piece == null or piece.cells.is_empty() or cut_path.size() < 2:
+		return _invalid_result(1 if piece != null and not piece.cells.is_empty() else 0)
+	if not SlashBfsHelper.is_valid_geometry(cut_path, piece.width, piece.height):
+		return _invalid_result(1)
+
+	var walls: Dictionary = SlashBfsHelper.build_wall_set(cut_path)
+	var split: Dictionary = SlashBfsHelper.split_by_walls(piece, walls)
+	var components: int = int(split["components"])
+	if components != 2:
+		return _invalid_result(components)
+
+	var piece_a: BlockPiece = split["piece_a"]
+	var piece_b: BlockPiece = split["piece_b"]
+	return {
+		"valid": true,
+		"components": 2,
+		"piece_a": piece_a,
+		"piece_b": piece_b,
+		"slash_context": {
+			"was_uncut": false,
+			"was_straight_cut": not SlashBfsHelper.path_has_turn(cut_path),
+			"equal_sizes": piece_a.cell_count() == piece_b.cell_count(),
+			"cut_adjacent_count": int(split["cut_adjacent_count"]),
+		},
+	}
+
+
+static func enumerate_valid_splits(piece: BlockPiece) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	if piece == null or piece.cells.is_empty():
+		return results
+	var w: int = piece.width
+	var h: int = piece.height
+	var seen_pairs: Dictionary = {}
+
+	for vx in range(1, w):
+		var vp: Array[Vector2i] = []
+		for vy in range(h + 1):
+			vp.append(Vector2i(vx, vy))
+		_try_record_split(piece, vp, seen_pairs, results)
+
+	for vy in range(1, h):
+		var hp: Array[Vector2i] = []
+		for vx in range(w + 1):
+			hp.append(Vector2i(vx, vy))
+		_try_record_split(piece, hp, seen_pairs, results)
+
+	for vx in range(1, w):
+		for vy in range(1, h):
+			for dx in [-1, 1]:
+				for dy in [-1, 1]:
+					_try_record_split(piece, SlashBfsHelper.build_l_path(vx, vy, dx, dy, w, h), seen_pairs, results)
+	return results
+
+
+static func _try_record_split(piece: BlockPiece, cut_path: Array[Vector2i], seen: Dictionary, out: Array[Dictionary]) -> void:
+	var res: Dictionary = evaluate_path(piece, cut_path)
+	if not bool(res["valid"]):
+		return
+	var key: String = SlashBfsHelper.canonical_pair_key(res["piece_a"], res["piece_b"])
+	if seen.has(key):
+		return
+	seen[key] = true
+	res["path"] = cut_path
+	out.append(res)
+
+
+static func _invalid_result(components: int) -> Dictionary:
+	return {"valid": false, "components": components, "piece_a": null, "piece_b": null, "slash_context": {}}

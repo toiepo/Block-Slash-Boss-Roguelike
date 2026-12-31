@@ -60,12 +60,14 @@ Tỷ lệ phân bổ từ trên xuống dưới nhằm tối ưu tầm với c�
 Kết hợp giữa **Thanh máu người chơi (HP)** và **Cơ chế phạt khi kẹt bàn**:
 
 * **Thua cuộc (Game Over):** Xảy ra khi HP của người chơi giảm về `0`.
+* **Không có Undo Mảnh 1:** Một khi đã thả **Mảnh 1** lên bàn cờ 8x8 thì nước đi đó được khóa cứng (không hoàn tác đặt mảnh).
+* **Vẫn giữ Undo Cut (Hủy cắt):** Miễn là chưa đặt mảnh nào lên bàn cờ 8x8, người chơi vẫn được hủy vết cắt miễn phí (bao gồm trường hợp Soft-Stuck do cắt sai hướng).
 * **Kẹt do cắt sai (Soft-Stuck):** Hai mảnh vừa cắt không đặt vừa lên bàn 8x8, nhưng khối gốc vẫn còn cách cắt khác đặt được → **Không phạt**, chỉ làm nổi bật nút **Undo Cut** để người chơi cắt lại.
-* **Kẹt giữa lượt (Mid-turn Deadlock):** Người chơi đã đặt **Mảnh 1** lên bàn 8x8 nhưng **Mảnh 2** không còn vị trí hợp lệ nào → tính là **bị kẹt** và kích hoạt ngay hình phạt **Boss đập bàn** (trừ `20 HP`, ngắt combo, phá vùng `3x3` dày gạch nhất, cấp khối mới).
-* **Kẹt toàn phần (True Deadlock):** Hệ thống kiểm tra toàn bộ phương án cắt hợp lệ (0 cắt, cắt thẳng, cắt chữ L; tính cả trường hợp Mảnh 1 ăn hàng mở chỗ cho Mảnh 2) và xác nhận không còn phương án nào khả thi:
-  * Boss lập tức **đập bàn**: Trừ `20 HP` của người chơi + ngắt chuỗi Combo.
-  * Phá sạch một vùng nhỏ (**3x3** tại khu vực dày gạch nhất hoặc 1 hàng + 1 cột) để mở không gian.
-  * Cấp khối mới để tiếp tục ván đấu.
+* **Kẹt giữa lượt (Mid-turn Stuck) & Kẹt toàn phần (True Deadlock):** Cả hai trường hợp — *đầu lượt khối gốc không còn cách đặt 0-cắt hay 2-mảnh nào* (`True Deadlock`) hoặc *sau khi đặt Mảnh 1 xong, Mảnh 2 không còn chỗ đặt hợp lệ* (`Mid-turn Stuck`) — đều kích hoạt **Boss đập bàn**:
+  * Trừ **`20 HP`** người chơi và reset chuỗi Combo về `0`.
+  * Phá sạch vùng **`3x3`** dày gạch nhất (`BoardState.clear_3x3`).
+  * Hủy khối/mảnh thừa và sinh khối mới sang lượt tiếp theo.
+* **Ngoại lệ ưu tiên thắng (Phase 4):** Nếu Mảnh 1 vừa đặt đã ăn hàng làm Boss hết máu (`HP <= 0`), xử lý thắng ngay và bỏ qua kiểm tra Mid-turn Stuck.
 
 ## 6. Hệ thống Sát thương, Thuộc tính & Roguelike
 
