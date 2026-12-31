@@ -40,25 +40,15 @@ func set_cell(x: int, y: int, data: CellData) -> void:
 func init_random(rng: RandomNumberGenerator, fill_min: int = 22, fill_max: int = 29) -> void:
 	clear_all()
 	var indices: Array[int] = []
-	for i in range(Bitboard64.CELL_COUNT):
-		indices.append(i)
-	for i in range(indices.size() - 1, 0, -1):
-		var j: int = rng.randi_range(0, i)
-		var tmp: int = indices[i]
-		indices[i] = indices[j]
-		indices[j] = tmp
-
+	for i in range(Bitboard64.CELL_COUNT): indices.append(i)
+	_shuffle_ints(indices, rng)
 	var target: int = rng.randi_range(fill_min, fill_max)
 	var placed: int = 0
 	for idx in indices:
-		if placed >= target:
-			break
+		if placed >= target: break
 		var candidate_board: int = board | (1 << idx)
-		if Bitboard64.get_full_lines(candidate_board)["clear_count"] > 0:
-			continue
-		board = candidate_board
-		cells[idx] = CellData.normal()
-		placed += 1
+		if Bitboard64.get_full_lines(candidate_board)["clear_count"] > 0: continue
+		board = candidate_board; cells[idx] = CellData.normal(); placed += 1
 
 
 func can_place(piece: BlockPiece, ox: int, oy: int) -> bool:
@@ -104,25 +94,36 @@ func place_piece(piece: BlockPiece, ox: int, oy: int) -> Dictionary:
 
 func spawn_garbage(rng: RandomNumberGenerator, count: int) -> Array[Vector2i]:
 	var spawned: Array[Vector2i] = []
-	if count <= 0:
-		return spawned
-	var empty_indices: Array[int] = []
+	if count <= 0: return spawned
+	var empty: Array[int] = []
 	for idx in range(Bitboard64.CELL_COUNT):
-		if (board & (1 << idx)) == 0:
-			empty_indices.append(idx)
-	for i in range(empty_indices.size() - 1, 0, -1):
-		var j: int = rng.randi_range(0, i)
-		var tmp: int = empty_indices[i]
-		empty_indices[i] = empty_indices[j]
-		empty_indices[j] = tmp
-	var to_spawn: int = mini(count, empty_indices.size())
-	for k in range(to_spawn):
-		var idx: int = empty_indices[k]
-		var x: int = idx % Bitboard64.BOARD_SIZE
-		var y: int = int(idx / Bitboard64.BOARD_SIZE)
-		set_cell(x, y, CellData.garbage())
-		spawned.append(Vector2i(x, y))
+		if (board & (1 << idx)) == 0: empty.append(idx)
+	_shuffle_ints(empty, rng)
+	var fallback: Array[int] = []
+	# Pass 1: avoid accidentally completing a row or column.
+	for idx in empty:
+		if spawned.size() >= count: break
+		if Bitboard64.get_full_lines(board | (1 << idx))["clear_count"] > 0:
+			fallback.append(idx); continue
+		_place_garbage_idx(idx, spawned)
+	# Pass 2: fallback only if fewer than count safe cells exist.
+	for idx in fallback:
+		if spawned.size() >= count: break
+		_place_garbage_idx(idx, spawned)
 	return spawned
+
+
+func _place_garbage_idx(idx: int, spawned: Array[Vector2i]) -> void:
+	var x: int = idx % Bitboard64.BOARD_SIZE
+	var y: int = int(idx / Bitboard64.BOARD_SIZE)
+	set_cell(x, y, CellData.garbage())
+	spawned.append(Vector2i(x, y))
+
+
+func _shuffle_ints(arr: Array[int], rng: RandomNumberGenerator) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = arr[i]; arr[i] = arr[j]; arr[j] = tmp
 
 
 func clear_3x3(origin: Vector2i) -> int:

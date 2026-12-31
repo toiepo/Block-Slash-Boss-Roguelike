@@ -87,51 +87,48 @@ func _test_game_screen_scene_and_rules() -> void:
 	var packed: PackedScene = load("res://scenes/game-screen.tscn")
 	_assert_true(packed != null, "game-screen.tscn loads cleanly")
 	var gs: GameScreen = packed.instantiate()
+	var tmp_save := "user://test_p3_save.json"
+	var tmp_set := "user://test_p3_settings.json"
+	gs.controller.save_manager = SaveManager.new(tmp_save, tmp_set)
 	root.add_child(gs)
 	await process_frame
 
-	# Undo Cut disabled while whole; enabled when split & 0 placed; disabled after Piece 1.
-	gs.start_sandbox_match(42)
+	gs.controller.start_new_run(42)
 	_assert_true(gs.undo_cut_button.disabled, "Undo Cut disabled in WHOLE mode")
 	var pa: BlockPiece = _make_rect(1, 1)
 	var pb: BlockPiece = _make_rect(2, 2)
-	gs.cutting_board.mode = CuttingBoardView.Mode.SPLIT
-	gs.cutting_board.piece_a = pa
-	gs.cutting_board.piece_b = pb
-	gs._on_cut_completed(pa, pb, {"was_uncut": false})
+	gs.controller.apply_cut(pa, pb, {"was_uncut": false})
 	_assert_true(not gs.undo_cut_button.disabled, "Undo Cut enabled after split before placement")
 
-	# Mid-turn Stuck: fill board leaving only (0,0) empty (no line clear possible? use checkerboard + place 1x1!).
 	var mid_flag := {"hit": false}
-	gs.mid_turn_stuck_triggered.connect(func(_rem: BlockPiece) -> void: mid_flag["hit"] = true)
-	gs.board_state.clear_all()
+	gs.controller.mid_turn_stuck_triggered.connect(func(_rem: BlockPiece) -> void: mid_flag["hit"] = true)
+	gs.controller.board_state.clear_all()
 	for y in range(8):
 		for x in range(8):
 			if (x + y) % 2 == 0:
-				gs.board_state.set_cell(x, y, CellData.normal())
-	gs.player_hp = 100
-	gs.combo_streak = 3
-	gs.turn_placed_count = 0
-	gs._on_piece_dropped(1, pa, 1, 0)
+				gs.controller.board_state.set_cell(x, y, CellData.normal())
+	gs.controller.player_hp = 100
+	gs.controller.combo_streak = 3
+	gs.controller.place_piece(1, 1, 0)
 	_assert_true(bool(mid_flag["hit"]), "Mid-turn Stuck signal emitted when Piece 2 cannot fit")
-	_assert_eq(gs.player_hp, 80, "Boss slam deducts 20 HP on Mid-turn Stuck")
-	_assert_eq(gs.combo_streak, 0, "Boss slam resets combo to 0")
+	_assert_eq(gs.controller.player_hp, 80, "Boss slam deducts 20 HP on Mid-turn Stuck")
+	_assert_eq(gs.controller.combo_streak, 0, "Boss slam resets combo to 0")
 	_assert_true(gs.undo_cut_button.disabled, "Undo Cut stays disabled after Piece 1 locked / new turn")
 
-	# True Deadlock check emits signal and slams Boss.
 	var dead_flag := {"hit": false}
-	gs.true_deadlock_triggered.connect(func(_r: BlockPiece) -> void: dead_flag["hit"] = true)
-	gs.board_state.clear_all()
+	gs.controller.true_deadlock_triggered.connect(func(_r: BlockPiece) -> void: dead_flag["hit"] = true)
+	gs.controller.board_state.clear_all()
 	for y in range(8):
 		for x in range(8):
 			if (x + y) % 2 == 0:
-				gs.board_state.set_cell(x, y, CellData.normal())
-	gs.player_hp = 100
-	gs.combo_streak = 2
-	gs.begin_turn(_make_rect(4, 2))
+				gs.controller.board_state.set_cell(x, y, CellData.normal())
+	gs.controller.player_hp = 100
+	gs.controller.combo_streak = 2
+	gs.controller.begin_turn(_make_rect(4, 2))
 	_assert_true(bool(dead_flag["hit"]), "True Deadlock signal emitted at turn start")
-	_assert_eq(gs.player_hp, 80, "Boss slam deducts 20 HP on True Deadlock")
-	_assert_eq(gs.combo_streak, 0, "True Deadlock resets combo to 0")
+	_assert_eq(gs.controller.player_hp, 80, "Boss slam deducts 20 HP on True Deadlock")
+	_assert_eq(gs.controller.combo_streak, 0, "True Deadlock resets combo to 0")
 
+	gs.controller.save_manager.clear_save()
 	root.remove_child(gs)
 	gs.free()

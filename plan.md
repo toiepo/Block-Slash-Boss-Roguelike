@@ -142,16 +142,16 @@ $$\text{Total DMG} = \big(\sum \text{Cleared Cell DMG} + \text{Line/Combo Bonus}
 
 Mục tiêu của v0.1 là kiểm chứng cảm giác tay (Core Feel) của vòng lặp: *Chém cắt khối 7–10 ô thành 2 mảnh → Đặt lên 8x8 → Ăn hàng đánh Boss*.
 
-### In-Scope (Làm ngay trong v0.1)
+### In-Scope (Làm ngay trong v0.1 — Đã hoàn thành)
 
-* [ ] Lưới 8x8 dùng Bitboard 64-bit + khởi tạo sẵn ~35–45% gạch ngẫu nhiên.
-* [ ] Thớt cắt chứa 10–15 mẫu khối lớn cố định (7–10 ô) để test.
-* [ ] Cơ chế vuốt cắt (0 cắt / 1 thẳng / 1 chữ L) + BFS kiểm tra đúng 2 mảnh + Grid-Seam Snapping + Live Split Preview + nút Undo Cut.
-* [ ] Kéo thả 2 mảnh lên lưới 8x8 với Touch Offset, Ghost Preview, highlight hàng/cột sắp nổ và số sát thương dự kiến.
-* [ ] 3 loại ô cơ bản: Thường, Kiếm, `x2` (chỉ số tạm).
-* [ ] 1 Boss mẫu (có thanh HP, đếm ngược 3 lượt để đánh HP người chơi + thả 2 gạch rác).
-* [ ] Bộ kiểm tra Soft-Stuck (nháy Undo Cut) và True Deadlock (Boss đập trừ HP + dọn vùng 3x3).
-* [ ] Local Auto-save sau mỗi lượt.
+* [x] Lưới 8x8 dùng Bitboard 64-bit + khởi tạo sẵn ~35–45% gạch ngẫu nhiên.
+* [x] Thớt cắt chứa 10–15 mẫu khối lớn cố định (7–10 ô) để test.
+* [x] Cơ chế vuốt cắt (0 cắt / 1 thẳng / 1 chữ L) + BFS kiểm tra đúng 2 mảnh + Grid-Seam Snapping + Live Split Preview + nút Undo Cut.
+* [x] Kéo thả 2 mảnh lên lưới 8x8 với Touch Offset, Ghost Preview, highlight hàng/cột sắp nổ và số sát thương dự kiến.
+* [x] 3 loại ô cơ bản: Thường, Kiếm, `x2` (chỉ số tạm).
+* [x] 1 Boss mẫu (`Stone Golem`, `600 HP`, đếm ngược 3 lượt đánh `15 DMG` + thả `2` gạch rác).
+* [x] Bộ kiểm tra Soft-Stuck (nháy Undo Cut), Mid-turn Stuck và True Deadlock (Boss đập trừ `20 HP` + dọn vùng `3x3`).
+* [x] Local Auto-save sau mỗi bước quan trọng (`user://block_slash_autosave.json`).
 
 ### Out-of-Scope (Để lại giai đoạn v0.2+)
 

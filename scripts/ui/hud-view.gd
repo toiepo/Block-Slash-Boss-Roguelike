@@ -1,0 +1,81 @@
+class_name HudView
+extends PanelContainer
+
+## Top HUD displaying Boss HP/Intent, Player HP with hit flash, Combo, Mute, and Restart controls.
+
+signal mute_toggled(muted: bool)
+signal restart_requested()
+
+@onready var boss_hp_label: Label = %BossHpLabel
+@onready var boss_intent_label: Label = %BossIntentLabel
+@onready var boss_hp_bar: ProgressBar = %BossHpBar
+@onready var player_hp_label: Label = %PlayerHpLabel
+@onready var combo_label: Label = %ComboLabel
+@onready var player_hp_bar: ProgressBar = %PlayerHpBar
+@onready var status_label: Label = %StatusLabel
+@onready var mute_button: Button = %MuteButton
+@onready var restart_button: Button = %RestartButton
+
+var _boss_hp_tween: Tween = null
+var _shake_tween: Tween = null
+var _base_pos_x: float = 0.0
+var _is_muted: bool = false
+
+
+func _ready() -> void:
+	mute_button.pressed.connect(_on_mute_pressed)
+	restart_button.pressed.connect(func() -> void: restart_requested.emit())
+	_base_pos_x = position.x
+
+
+func set_muted(muted: bool) -> void:
+	_is_muted = muted
+	mute_button.text = "🔇" if _is_muted else "🔊"
+
+
+func set_status(text: String) -> void:
+	status_label.text = text
+
+
+func update_state(controller: GameController) -> void:
+	if controller == null:
+		return
+	var b: BossController = controller.boss
+	boss_hp_bar.max_value = b.max_hp
+	if _boss_hp_tween != null and _boss_hp_tween.is_valid():
+		_boss_hp_tween.kill()
+	_boss_hp_tween = create_tween()
+	_boss_hp_tween.tween_property(boss_hp_bar, "value", float(b.hp), 0.18)
+
+	boss_hp_label.text = "%s  %d / %d" % [b.boss_name, b.hp, b.max_hp]
+	boss_intent_label.text = b.get_intent_text()
+	if b.turns_left == 1:
+		boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32))
+	else:
+		boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+
+	player_hp_bar.max_value = GameController.MAX_PLAYER_HP
+	player_hp_bar.value = controller.player_hp
+	player_hp_label.text = "HP  %d / %d" % [controller.player_hp, GameController.MAX_PLAYER_HP]
+	combo_label.text = "COMBO x%d" % controller.combo_streak if controller.combo_streak > 0 else "COMBO -"
+
+
+func play_player_hit_feedback() -> void:
+	modulate = Color(1.0, 0.55, 0.55)
+	var ft: Tween = create_tween()
+	ft.tween_property(self, "modulate", Color.WHITE, 0.25)
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+		position.x = _base_pos_x
+	_base_pos_x = position.x
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(self, "position:x", _base_pos_x + 8.0, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x - 8.0, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x + 4.0, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x, 0.04)
+
+
+func _on_mute_pressed() -> void:
+	_is_muted = not _is_muted
+	mute_button.text = "🔇" if _is_muted else "🔊"
+	mute_toggled.emit(_is_muted)

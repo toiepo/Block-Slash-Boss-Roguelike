@@ -9,7 +9,7 @@
 ## Overview
 
 - **Priority:** High
-- **Status:** pending
+- **Status:** done
 - **Description:** Connect all core systems via the `GameController` state machine, add the sample Boss (`300 HP`, 3-turn intent: `15 DMG + 2 garbage`), implement `user://autosave.json` persistence, build `HUDView` and `ResultPopup` (with `0.7s` anti-misclick cooldown), and add procedural SFX + hit-stop/shake/flash juice.
 
 ## Key Insights
@@ -98,12 +98,12 @@ GameController (state machine, signals)
 
 ## Todo List
 
-- [ ] Implement `boss-controller.gd` and `save-manager.gd`
-- [ ] Implement `game-controller.gd` (full state machine + deadlock slams)
-- [ ] Implement `hud-view.gd` and `result-popup.gd` (`0.7s` cooldown)
-- [ ] Implement `procedural-sfx.gd` (combo pitch, mute toggle)
-- [ ] Implement `main-game.gd` and finalize `scenes/main-game.tscn`
-- [ ] Extend and pass `tests/run-core-tests.gd`
+- [x] Implement `boss-controller.gd` and `save-manager.gd`
+- [x] Implement `game-controller.gd` (full state machine + deadlock slams + victory priority)
+- [x] Implement `hud-view.gd` and `result-popup.gd` (`0.7s` cooldown)
+- [x] Implement `procedural-sfx.gd` (combo pitch, mute toggle, headless-safe)
+- [x] Refactor `game-screen.gd` and update `scenes/game-screen.tscn`
+- [x] Extend and pass all 4 headless test suites (`run-phase4-tests.gd`)
 - [ ] End-to-end manual playthrough (desktop + Android APK export test if SDK configured)
 
 ## Success Criteria
