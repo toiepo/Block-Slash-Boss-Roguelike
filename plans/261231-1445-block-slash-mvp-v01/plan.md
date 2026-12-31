@@ -30,7 +30,7 @@ Build a playable portrait mobile MVP (`720x1280`, stretch `canvas_items`) in **G
 |---|---|---|---|
 | 1. Project Setup & Core Data | [phase-01-project-setup-and-core-data.md](./phase-01-project-setup-and-core-data.md) | done | — |
 | 2. Slash Engine & Deadlock Solver | [phase-02-slash-engine-and-deadlock-solver.md](./phase-02-slash-engine-and-deadlock-solver.md) | done | Phase 1 |
-| 3. Board UI, Slash & Drag UX | [phase-03-board-ui-slash-and-drag-ux.md](./phase-03-board-ui-slash-and-drag-ux.md) | pending | Phase 2 |
+| 3. Board UI, Slash & Drag UX | [phase-03-board-ui-slash-and-drag-ux.md](./phase-03-board-ui-slash-and-drag-ux.md) | done | Phase 2 |
 | 4. Combat, Boss, Auto-save & Polish | [phase-04-combat-boss-autosave-and-polish.md](./phase-04-combat-boss-autosave-and-polish.md) | pending | Phase 3 |
 
 ## Directory Blueprint

@@ -9,7 +9,7 @@
 ## Overview
 
 - **Priority:** High
-- **Status:** pending
+- **Status:** done
 - **Description:** Build the portrait `720x1280` scene layout and custom-drawn `Control` views for the 8x8 board, the cutting board (Grid-Seam Snapping, Live Split Preview, Undo Cut highlight), and 1-thumb touch drag-and-drop with `1.5–2` cell Touch Offset, Ghost Preview, line-clear highlight, and predicted damage label.
 
 ## Key Insights
@@ -89,11 +89,11 @@ main-game.tscn
 
 ## Todo List
 
-- [ ] Create `scenes/main-game.tscn` portrait layout (`720x1280`)
-- [ ] Implement `board-view.gd` (grid, icons, ghost, line-clear highlight, predicted DMG)
-- [ ] Implement `cutting-board-view.gd` (seam snap, axis lock, live split, Undo/Whole UI)
-- [ ] Implement `drag-controller.gd` (1-finger guard, `1.75`-cell Touch Offset, snapping)
-- [ ] Smoke-test cutting & dragging on desktop mouse (touch emulation)
+- [x] Create `scenes/game-screen.tscn` portrait layout (`720x1280`)
+- [x] Implement `board-view.gd` (grid, icons, ghost, line-clear highlight, predicted DMG)
+- [x] Implement `cutting-board-view.gd` (seam snap, axis lock, live split, Undo/Whole UI)
+- [x] Implement `drag-drop-controller.gd` (1-finger guard, `1.75`-cell Touch Offset, snapping)
+- [x] Verify cutting, caching, Undo Cut lock, Mid-turn Stuck & True Deadlock in `tests/run-phase3-tests.gd`
 
 ## Success Criteria
 

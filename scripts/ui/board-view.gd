@@ -1,0 +1,199 @@
+class_name BoardView
+extends Control
+
+## Custom-drawn 8x8 puzzle board with cached Ghost Preview, line highlights, and slam flashes.
+
+var board_state: BoardState = null
+var _grid_rect := Rect2()
+var _cell_size: float = 64.0
+
+var _preview_piece: BlockPiece = null
+var _preview_gx: int = -99
+var _preview_gy: int = -99
+var _preview_valid: bool = false
+var _preview_rows: Array[int] = []
+var _preview_cols: Array[int] = []
+var _preview_dmg: int = 0
+var _last_cache_key: String = ""
+var _cache_eval_count: int = 0
+
+var _flash_rows: Array[int] = []
+var _flash_cols: Array[int] = []
+var _flash_alpha: float = 0.0
+var _slam_origin := Vector2i(-1, -1)
+var _slam_alpha: float = 0.0
+
+
+func _ready() -> void:
+	resized.connect(_recompute_layout)
+	_recompute_layout()
+
+
+func set_board_state(state: BoardState) -> void:
+	board_state = state
+	_last_cache_key = ""
+	queue_redraw()
+
+
+func get_cell_size() -> float:
+	if _grid_rect.size.x <= 0.0:
+		_recompute_layout()
+	return _cell_size
+
+
+func get_grid_rect() -> Rect2:
+	if _grid_rect.size.x <= 0.0:
+		_recompute_layout()
+	return _grid_rect
+
+
+func screen_to_grid_origin(piece_center_global: Vector2, piece: BlockPiece) -> Vector2i:
+	if piece == null:
+		return Vector2i(-99, -99)
+	_recompute_layout()
+	var local_center: Vector2 = piece_center_global - global_position
+	var rel: Vector2 = (local_center - _grid_rect.position) / _cell_size
+	var ox: int = int(round(rel.x - float(piece.width) * 0.5))
+	var oy: int = int(round(rel.y - float(piece.height) * 0.5))
+	return Vector2i(ox, oy)
+
+
+func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int, slash_context: Dictionary) -> bool:
+	if board_state == null or piece == null:
+		clear_hover_preview()
+		return false
+	var key: String = "%d:%d:%d:%d:%s" % [
+		piece.get_instance_id(), gx, gy, combo_streak, str(slash_context.get("was_uncut", false))
+	]
+	if key == _last_cache_key:
+		return _preview_valid
+
+	_last_cache_key = key
+	_cache_eval_count += 1
+	_preview_piece = piece
+	_preview_gx = gx
+	_preview_gy = gy
+	_preview_valid = board_state.can_place(piece, gx, gy)
+	_preview_rows.clear()
+	_preview_cols.clear()
+	_preview_dmg = 0
+
+	if _preview_valid:
+		var pv: Dictionary = board_state.preview_clear(piece, gx, gy)
+		_preview_rows.assign(pv["rows"])
+		_preview_cols.assign(pv["cols"])
+		var cc: int = int(pv["clear_count"])
+		if cc > 0:
+			var next_combo: int = combo_streak + 1
+			var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, next_combo, slash_context)
+			_preview_dmg = int(dmg_info["final_dmg"])
+	queue_redraw()
+	return _preview_valid
+
+
+func clear_hover_preview() -> void:
+	if _preview_piece == null and _last_cache_key.is_empty():
+		return
+	_preview_piece = null
+	_preview_gx = -99
+	_preview_gy = -99
+	_preview_valid = false
+	_preview_rows.clear()
+	_preview_cols.clear()
+	_preview_dmg = 0
+	_last_cache_key = ""
+	queue_redraw()
+
+
+func has_valid_preview() -> bool:
+	return _preview_piece != null and _preview_valid
+
+
+func get_preview_origin() -> Vector2i:
+	return Vector2i(_preview_gx, _preview_gy)
+
+
+func get_preview_dmg() -> int:
+	return _preview_dmg
+
+
+func get_cache_eval_count() -> int:
+	return _cache_eval_count
+
+
+func flash_cleared_lines(rows: Array[int], cols: Array[int]) -> void:
+	_flash_rows = rows.duplicate()
+	_flash_cols = cols.duplicate()
+	_flash_alpha = 0.9
+	var tw: Tween = create_tween()
+	tw.tween_method(func(v: float) -> void: _flash_alpha = v; queue_redraw(), 0.9, 0.0, 0.28)
+
+
+func flash_3x3_slam(origin: Vector2i) -> void:
+	_slam_origin = origin
+	_slam_alpha = 0.95
+	var tw: Tween = create_tween()
+	tw.tween_method(func(v: float) -> void: _slam_alpha = v; queue_redraw(), 0.95, 0.0, 0.45)
+
+
+func _recompute_layout() -> void:
+	var side: float = maxf(64.0, minf(size.x - 16.0, size.y - 16.0))
+	_cell_size = side / float(Bitboard64.BOARD_SIZE)
+	_grid_rect = Rect2(Vector2((size.x - side) * 0.5, (size.y - side) * 0.5), Vector2(side, side))
+	queue_redraw()
+
+
+func _draw() -> void:
+	_recompute_layout_if_needed()
+	draw_rect(_grid_rect.grow(6.0), Color(0.06, 0.09, 0.16), true)
+	draw_rect(_grid_rect.grow(6.0), Color(0.24, 0.32, 0.44), false, 2.5)
+	for y in range(Bitboard64.BOARD_SIZE):
+		for x in range(Bitboard64.BOARD_SIZE):
+			var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
+			draw_rect(r.grow(-1.5), Color(0.11, 0.16, 0.24) if (x + y) % 2 == 0 else Color(0.09, 0.13, 0.21), true)
+			if board_state != null:
+				var cdata: CellData = board_state.get_cell(x, y)
+				if not cdata.is_empty():
+					CellDrawHelper.draw_cell(self, r, cdata, 1.0, _preview_rows.has(y) or _preview_cols.has(x))
+	_draw_line_overlays(_preview_rows, _preview_cols, Color(0.98, 0.80, 0.08, 0.22))
+	_draw_line_overlays(_flash_rows, _flash_cols, Color(1.0, 0.96, 0.72, _flash_alpha))
+	_draw_ghost_preview()
+	if _slam_alpha > 0.01 and _slam_origin.x >= 0:
+		var sr := Rect2(_grid_rect.position + Vector2(_slam_origin) * _cell_size, Vector2(3, 3) * _cell_size)
+		draw_rect(sr, Color(0.96, 0.25, 0.37, _slam_alpha * 0.45), true)
+		draw_rect(sr, Color(1.0, 0.45, 0.45, _slam_alpha), false, 4.0)
+
+
+func _draw_line_overlays(rows: Array[int], cols: Array[int], col: Color) -> void:
+	if col.a <= 0.01:
+		return
+	for ry in rows:
+		draw_rect(Rect2(_grid_rect.position.x, _grid_rect.position.y + ry * _cell_size, _grid_rect.size.x, _cell_size), col, true)
+	for cx in cols:
+		draw_rect(Rect2(_grid_rect.position.x + cx * _cell_size, _grid_rect.position.y, _cell_size, _grid_rect.size.y), col, true)
+
+
+func _draw_ghost_preview() -> void:
+	if _preview_piece == null:
+		return
+	var origin_px := _grid_rect.position + Vector2(_preview_gx, _preview_gy) * _cell_size
+	if _preview_valid:
+		CellDrawHelper.draw_piece(self, _preview_piece, origin_px, _cell_size, 0.52)
+		if _preview_dmg > 0 and ThemeDB.fallback_font != null:
+			var font: Font = ThemeDB.fallback_font
+			var txt := "+%d DMG" % _preview_dmg
+			var sz: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24)
+			var lp := Vector2(origin_px.x + _preview_piece.width * _cell_size * 0.5 - sz.x * 0.5, maxf(24.0, origin_px.y - 10.0))
+			draw_string(font, lp + Vector2(1.5, 1.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0, 0, 0, 0.85))
+			draw_string(font, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.88, 0.25))
+	else:
+		for entry in _preview_piece.cells:
+			var gx: int = _preview_gx + int(entry["x"])
+			var gy: int = _preview_gy + int(entry["y"])
+			if Bitboard64.is_in_bounds(gx, gy):
+				draw_rect(Rect2(_grid_rect.position + Vector2(gx, gy) * _cell_size, Vector2(_cell_size, _cell_size)).grow(-2.0), Color(0.96, 0.25, 0.37, 0.35), true)
+
+
+func _recompute_layout_if_needed() -> void:
+	if _grid_rect.size.x <= 0.0:
+		_recompute_layout()

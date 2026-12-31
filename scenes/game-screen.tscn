@@ -1,0 +1,160 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
+[ext_resource type="Script" path="res://scripts/ui/cutting-board-view.gd" id="3_cut"]
+[ext_resource type="Script" path="res://scripts/ui/drag-drop-controller.gd" id="4_drag"]
+
+[node name="GameScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_game")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.055, 0.082, 0.145, 1)
+
+[node name="MainLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="TopHud" type="PanelContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+
+[node name="HudMargin" type="MarginContainer" parent="MainLayout/TopHud"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="HudVBox" type="VBoxContainer" parent="MainLayout/TopHud/HudMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BossRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+layout_mode = 2
+
+[node name="BossHpLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "BOSS  300 / 300"
+
+[node name="BossIntentLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.25, 1)
+theme_override_font_sizes/font_size = 20
+text = "Đòn kế: 3 lượt"
+
+[node name="BossHpBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+max_value = 300.0
+value = 300.0
+show_percentage = false
+
+[node name="PlayerRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+layout_mode = 2
+
+[node name="PlayerHpLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "HP  100 / 100"
+
+[node name="ComboLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.9, 0.82, 1)
+theme_override_font_sizes/font_size = 20
+text = "COMBO -"
+
+[node name="PlayerHpBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="StatusLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+text = "Vuốt cắt khối thành 2 mảnh"
+horizontal_alignment = 1
+
+[node name="BoardView" type="Control" parent="MainLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.48
+script = ExtResource("2_board")
+
+[node name="BottomArea" type="VBoxContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.32
+theme_override_constants/separation = 8
+
+[node name="CuttingBoardView" type="Control" parent="MainLayout/BottomArea"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_cut")
+
+[node name="ActionRow" type="HBoxContainer" parent="MainLayout/BottomArea"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UndoCutButton" type="Button" parent="MainLayout/BottomArea/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+disabled = true
+text = "Hủy cắt (Undo)"
+
+[node name="WholeBlockButton" type="Button" parent="MainLayout/BottomArea/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Đặt nguyên khối (x1.5)"
+
+[node name="DragDropController" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_drag")
