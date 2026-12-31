@@ -1,0 +1,243 @@
+# Block Slash — Kiến trúc Hệ thống & Thuật toán
+
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (MVP v0.1)**.
+
+---
+
+## 1. Tổng quan & Tech Stack
+
+* **Engine / Ngôn ngữ:** Godot 4.8 (GDScript thuần, không cần C# / plugin ngoài).
+* **Viewport & Hiển thị:** Màn hình dọc Portrait `720x1280`, stretch `canvas_items` / `expand`, renderer `gl_compatibility`, `textures/vram_compression/import_etc2_astc=true` (tương thích Android).
+* **Đóng gói Mobile:** Android Debug APK (`arm64-v8a` + `armeabi-v7a`, `immersive_mode=true`, package `com.toiepo.blockslash`), `builds/block-slash-v0.1.apk` (~53 MB).
+* **Nguyên tắc thiết kế:**
+  * Tách sạch lõi game (`scripts/core/`, kế thừa `RefCounted`, 0 phụ thuộc `Node`/UI) để chạy unit test headless tức thời.
+  * Quy ước tên file `kebab-case.gd`; mỗi file `.gd` đều giữ `< 200` dòng.
+  * Zero external assets ở v0.1 (đồ họa vẽ thủ tục bằng `_draw()`, âm thanh tổng hợp bằng `AudioStreamGenerator`).
+
+---
+
+## 2. Cấu trúc thư mục & Bản đồ Module
+
+```text
+Block_Slash_Boss_Roguelike/
+├── project.godot                     # Cấu hình Godot 4.8 (720x1280, GL Compatibility, ETC2/ASTC)
+├── export_presets.cfg                # Preset export Android (gitignored)
+├── plan.md                           # GDD & Technical Spec tổng thể
+├── README.md                         # Giới thiệu & liên kết nhanh
+├── docs/
+│   └── system-architecture.md        # Tài liệu này
+├── plans/
+│   └── 261231-1445-block-slash-mvp-v01/
+│       ├── plan.md                   # Tổng quan 4 phase MVP v0.1 (status: done)
+│       ├── phase-01-project-setup-and-core-data.md
+│       ├── phase-02-slash-engine-and-deadlock-solver.md
+│       ├── phase-03-board-ui-slash-and-drag-ux.md
+│       └── phase-04-combat-boss-autosave-and-polish.md
+├── scenes/
+│   └── game-screen.tscn              # Scene chính dọc 720x1280 (TopHud 20% / Board 48% / Cut 32%)
+├── scripts/
+│   ├── core/                         # Lõi logic thuần (RefCounted, headless-testable)
+│   │   ├── bitboard-64.gd            # Phép toán Bitboard 64-bit an toàn cho int có dấu
+│   │   ├── cell-data.gd              # Enum loại ô (EMPTY, NORMAL, SWORD, DOUBLE, GARBAGE)
+│   │   ├── block-piece.gd            # Polyomino chuẩn hóa gốc (0,0), parent_offset, bitmask
+│   │   ├── block-templates.gd        # 14 mẫu khối liên thông (7–10 ô, khung ≤ 4x5)
+│   │   ├── board-state.gd            # Trạng thái bàn 8x8, init an toàn, clear, spawn garbage, 3x3
+│   │   ├── slash-bfs-helper.gd       # Dựng tường rãnh, BFS tách mảnh, dedup key, hình học chữ L
+│   │   ├── grid-seam-slasher.gd      # State cắt tương tác (has_turned, backtrack) & liệt kê split
+│   │   ├── deadlock-solver.gd        # Phân loại playable / Soft / Mid-turn / True Deadlock + spawn quality
+│   │   ├── damage-calculator.gd      # Công thức sát thương & breakdown cho preview/combat
+│   │   ├── boss-controller.gd        # Boss data-driven (Stone Golem: 600 HP, 3 lượt, 15 DMG + 2 Đá)
+│   │   ├── save-manager.gd           # Auto-save JSON (save_version = 1) + settings Mute
+│   │   └── game-controller.gd        # State machine điều phối lượt, combo, Boss slam, Smart Spawner
+│   ├── ui/                           # Tầng hiển thị & điều khiển cảm ứng
+│   │   ├── cell-draw-helper.gd       # Vẽ vector tương phản cao cho từng loại ô & mảnh
+│   │   ├── board-view.gd             # Lưới 8x8, Ghost Preview có cache, highlight nổ hàng, flash 3x3
+│   │   ├── slash-input-controller.gd # Bắt đỉnh rãnh (hit slop), nội suy vuốt nhanh, fallback trục xiên
+│   │   ├── cutting-board-view.gd     # Thớt cắt, Live Split Preview 10px, kéo nguyên khối vs vuốt cắt
+│   │   ├── drag-drop-controller.gd   # Overlay kéo 1 ngón, Touch Offset 1.75 ô, tween đàn hồi
+│   │   ├── hud-view.gd               # Top HUD: Boss HP tween, Intent, Player HP rung/nháy, Mute/Restart
+│   │   ├── result-popup.gd           # Popup Victory/Defeat + khóa nút Chơi lại 0.7s
+│   │   └── game-screen.gd            # Lớp kết nối mỏng giữa GameController và các View/SFX
+│   └── audio/
+│       └── procedural-sfx.gd         # Tổng hợp SFX bằng AudioStreamGenerator (tự tắt khi headless)
+└── tests/                            # 4 bộ unit test headless (loại trừ khỏi APK)
+    ├── run-core-tests.gd             # Phase 1: 117 assertions
+    ├── run-phase2-tests.gd           # Phase 2: 242 assertions + benchmark
+    ├── run-phase3-tests.gd           # Phase 3: 28 assertions
+    └── run-phase4-tests.gd           # Phase 4: 35 assertions
+```
+
+| Tầng | File tiêu biểu | Dòng | Vai trò |
+|---|---|---:|---|
+| Core | `board-state.gd` | 195 | Bàn cờ 8x8 (`board: int` + `cells: Array[CellData]`) |
+| Core | `game-controller.gd` | 198 | Điều phối trọn vòng lặp trận, auto-save, Smart Spawner |
+| Core | `slash-bfs-helper.gd` | 166 | Wall-edge map, BFS tách mảnh, chuẩn hóa cặp mảnh |
+| Core | `grid-seam-slasher.gd` | 170 | Luật cắt thẳng / chữ L 90°, backtrack, border-slide |
+| Core | `deadlock-solver.gd` | 110 | Mô phỏng bitwise `A→clear→B` / `B→clear→A`, chấm điểm khối |
+| UI | `board-view.gd` | 199 | Render bàn 8x8 + cache `preview_clear` & `+DMG` |
+| UI | `cutting-board-view.gd` | 194 | Phân tách kéo nguyên khối vs vuốt cắt + Live Split Preview |
+| UI | `slash-input-controller.gd` | 157 | Seam snapping, nội suy nét nhanh, diagonal fallback |
+| UI | `game-screen.gd` | 152 | Binder kết nối signal từ `GameController` tới toàn bộ UI |
+| Audio | `procedural-sfx.gd` | 84 | PCM synth, tăng pitch theo combo, headless-safe |
+
+---
+
+## 3. Kiến trúc phân tầng
+
+```mermaid
+flowchart TD
+    GS["GameScreen (UI Binder)"] --> GC["GameController (RefCounted)"]
+    GS --> HV["HudView"]
+    GS --> BV["BoardView"]
+    GS --> CBV["CuttingBoardView"]
+    GS --> DDC["DragDropController"]
+    GS --> RP["ResultPopup"]
+    GS --> SFX["ProceduralSfx"]
+
+    CBV --> SIC["SlashInputController"]
+    SIC --> GSS["GridSeamSlasher"]
+    BV --> CDH["CellDrawHelper"]
+    CBV --> CDH
+    DDC --> CDH
+
+    GC --> BS["BoardState"]
+    GC --> BC["BossController"]
+    GC --> SM["SaveManager (JSON)"]
+    GC --> DS["DeadlockSolver"]
+    GC --> DC["DamageCalculator"]
+    GC --> BT["BlockTemplates"]
+
+    DS --> GSS
+    DS --> BB["Bitboard64"]
+    GSS --> SBH["SlashBfsHelper"]
+    BS --> BB
+    BS --> CD["CellData"]
+    BS --> BP["BlockPiece"]
+```
+
+---
+
+## 4. Chi tiết các thuật toán cốt lõi
+
+### 4.1. Bitboard 64-bit (`Bitboard64`)
+Biểu diễn bàn cờ 8x8 trong 1 số nguyên `int` 64-bit duy nhất (`idx = y * 8 + x`, `0..63`), song song với mảng `CellData[64]` lưu loại ô.
+
+* **An toàn cho `int` 64-bit có dấu trong GDScript:** `bit 63` (ô `(7,7)`) là bit dấu (`1 << 63 = -9223372036854775808`). Toàn bộ module **tránh dùng dịch phải số học `>>`**, chỉ dùng `&`, `|`, `^`, `~`, `<<` và kiểm tra `(board & (1 << idx)) != 0`.
+* **Mặt nạ hàng / cột:** `ROW_BASE = 0xFF`, `COL_BASE = 0x0101010101010101`.
+  * Kiểm tra hàng/cột đầy: `(board & rm) == rm` hoặc `(board & cm) == cm`.
+  * Xóa đồng thời nhiều hàng/cột: `board & ~clear_mask`.
+* **Đếm bit (`popcount`):** Vòng lặp **Brian Kernighan** (`while b != 0: b = b & (b - 1); count += 1`), chạy O(số bit 1) và đúng ngay cả với `-1` (`64` bit) và `1 << 63` (`1` bit).
+* **Tìm vùng `3x3` dày gạch nhất (`find_densest_3x3`):** Quét 36 vị trí gốc `(0..5, 0..5)`, lấy `popcount(board & make_3x3_mask(ox, oy))` lớn nhất để Boss đập bàn giải tỏa không gian.
+
+### 4.2. Khởi tạo bàn cờ & Thả gạch rác (`BoardState`)
+* **Khởi tạo an toàn (`init_random`):** Xáo trộn Fisher-Yates 64 chỉ số ô; lần lượt đặt `22–29` ô `NORMAL` và bỏ qua mọi ô làm phát sinh hàng/cột đầy sẵn.
+* **Thả gạch rác 2 lượt (`spawn_garbage`):**
+  * **Pass 1:** chỉ chọn các ô trống không vô tình hoàn thành hàng/cột đầy.
+  * **Pass 2 (fallback):** chỉ dùng khi số ô an toàn còn lại `< count` (bàn gần kín).
+* **Xóa giao điểm không trùng lặp (`preview_clear` / `place_piece`):** Duyệt từng bit bật trong `clear_mask` đúng **1 lần**, nên ô nằm ở giao điểm hàng + cột bị xóa đồng thời chỉ được thu thập và tính sát thương **1 lần**.
+
+### 4.3. Thuật toán Cắt khối theo Lưới Rãnh (Grid-Seam + BFS)
+Các khối gốc có kích thước tối đa `4x5` ô (7–10 ô), được cắt trên lưới đỉnh rãnh `(width + 1) x (height + 1)`.
+
+* **Luật nét cắt (`GridSeamSlasher`):**
+  * Bắt đầu và kết thúc trên viền ngoài của bounding box (`vx == 0 || vx == w || vy == 0 || vy == h`).
+  * Hỗ trợ **cắt thẳng** (1 trục) và **cắt chữ L 90°** (tối đa 1 lần đổi trục, khóa bằng cờ `has_turned`).
+  * **Backtrack thông minh:** kéo lùi về đỉnh trước đó sẽ pop đỉnh và tính lại `has_turned`, cho phép rẽ hướng mới mà không cần nhấc tay.
+  * **Chống kẹt biên khi vuốt (`_all_on_same_border`):** trượt dọc theo cùng 1 cạnh biên xuất phát không bị khóa cứng trước khi đi vào bên trong khối.
+* **Tương tác cảm ứng (`SlashInputController`):**
+  * Bắt đỉnh rãnh nới rộng (`BORDER_START_MARGIN = 0.90`, `SNAP_RADIUS_FACTOR = 0.48`).
+  * Nội suy các bước vuốt nhanh thành từng bước Manhattan `1` ô.
+  * **Diagonal fallback:** khi kéo xiên sau lúc đã bẻ góc (`has_turned = true`), nếu trục ưu tiên bị khóa sẽ tự thử trục vuông góc còn lại để nét chữ L mượt trên màn hình cảm ứng.
+* **Kiểm tra & Tách mảnh (`SlashBfsHelper`):**
+  * Ánh xạ mỗi đoạn rãnh đi qua thành tường chặn giữa 2 ô kề nhau (`edge_key` dạng `"x0,y0|x1,y1"`).
+  * Chạy **BFS / Flood Fill** trên các ô của khối gốc, bỏ qua cạnh có tường.
+  * Chỉ hợp lệ khi **`connected_components == 2`** (chặn trường hợp cắt khối chữ U/Arch ra 3 mảnh rời).
+  * Giữ nguyên `CellData`, chuẩn hóa mỗi mảnh con về `(0, 0)` nhưng giữ `parent_offset` để **Live Split Preview** tách 2 mảnh theo vector nối 2 trọng tâm (`10 px`).
+  * Trả `slash_context`: `was_uncut`, `was_straight_cut`, `equal_sizes`, `cut_adjacent_count` (sẵn sàng cho Cổ vật v0.2).
+* **Loại trùng (`enumerate_valid_splits`):** Duyệt toàn bộ cắt thẳng + tối đa `4` hướng L-cut tại mỗi đỉnh nội bộ (tối đa ~55 nhát cắt trên `4x5`), chuẩn hóa theo khóa **`min(ma, mb):max(ma, mb)`** với `ma = piece_a.to_board_mask(0, 0)` để không duyệt lặp `(A, B)` và `(B, A)`.
+
+### 4.4. Deadlock Solver & Smart Block Spawner (`DeadlockSolver`, `GameController`)
+* **Kiểm tra cặp mảnh (`can_place_pair`):**
+  * Chạy mô phỏng bitwise thuần cả **2 thứ tự**: `A → clear_lines → B` và `B → clear_lines → A` (bỏ qua lượt 2 nếu 2 mảnh cùng hình dáng).
+  * Thoát sớm (`early return true`) ngay khi tìm thấy 1 cách đặt hợp lệ.
+  * Worst-case benchmark (duyệt cạn `2x5` + `3x3` trên bàn cờ vua 32 ô): **`~5–10 ms`** trên GDScript headless.
+* **Chấm điểm độ chơi được (`evaluate_spawn_quality`):**
+  * Đếm `playable_count` (tính cả 0-cắt) và `straight_count`; thoát sớm khi `straight_count >= 1 || playable_count >= 3` (`comfortable = true`).
+* **Smart Block Spawner (`GameController._pick_piece`):**
+  * Lượt thường: lấy ngẫu nhiên tối đa `5` mẫu khác nhau từ `BlockTemplates` (ưu tiên mẫu `comfortable`, nếu không có thì chọn mẫu `playable` có nhiều cách đặt nhất).
+  * Lượt 1, ngay sau Boss slam, và **ngay sau Boss đánh thường thả 2 đá rác** (`guarantee_playable = true`): quét toàn bộ 14 mẫu theo offset ngẫu nhiên; nếu cực đoan cả 14 mẫu đều kẹt thì tự dọn vùng `3x3` dày gạch nhất **không trừ thêm máu** rồi chọn lại khối chơi được (chặn chồng đòn `-15 - 20 = -35 HP` trong 1 lượt).
+
+**Hiệu quả đo trên 100 ván giả lập mỗi mức đầy bàn:**
+
+| Mức đầy bàn | True Deadlock (Trước → Sau) | Ít cách cắt `≤ 2` (Trước → Sau) |
+|---|---:|---:|
+| 26/64 (~40%) | `0%` → **`0%`** | `6%` → **`0%`** |
+| 34/64 (~53%) | `11%` → **`2%`** | `19%` → **`1%`** |
+| 40/64 (~62%) | `20%` → **`4%`** | `24%` → **`4%`** |
+
+### 4.5. Công thức Sát thương (`DamageCalculator`)
+Chỉ kích hoạt khi hàng/cột bị xóa (`clear_count > 0`):
+
+$$\text{Final DMG} = \text{round}\Big((\text{base\_cell\_dmg} + \text{line\_bonus} + \text{flat\_bonus}) \times \text{double\_mult} \times \text{combo\_mult} \times \text{uncut\_mult} \times \text{extra\_mult}\Big)$$
+
+* **Sát thương nền (`CellData`):** `NORMAL = 5`, `SWORD = 15`, `DOUBLE = 5`, `GARBAGE = 0`.
+* **`line_bonus`:** `cleared_cells.size() * 1 + max(0, clear_count - 1) * 10`.
+* **`double_mult`:** `min(2^double_count, 16.0)` (cap **`x16`**).
+* **`combo_mult`:** `1.0 + 0.2 * max(0, combo_streak - 1)`.
+* **`uncut_mult`:** **`1.5`** nếu thả nguyên khối (`was_uncut == true`), ngược lại `1.0`.
+* **`relic_modifiers`:** tham số tùy chọn (`flat_bonus`, `extra_mult`) để mở rộng Cổ vật ở v0.2 mà không đổi chữ ký hàm.
+
+### 4.6. Vòng lặp Trận đấu & Auto-save (`GameController`, `BossController`, `SaveManager`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> READY: start_new_run()
+    READY --> SLASHED: apply_cut() [Soft-Stuck check]
+    SLASHED --> READY: undo_cut()
+    READY --> READY: place whole (0-cut), turn ends
+    SLASHED --> PIECE_1_PLACED: place Piece 1 (locked)
+    PIECE_1_PLACED --> READY: place Piece 2, turn ends
+    PIECE_1_PLACED --> READY: Mid-turn Stuck -> Boss Slam (-20 HP, 3x3)
+    READY --> READY: True Deadlock -> Boss Slam (-20 HP, 3x3)
+    READY --> VICTORY: Boss HP <= 0
+    SLASHED --> VICTORY: Boss HP <= 0 (skip Mid-turn Stuck)
+    PIECE_1_PLACED --> VICTORY: Boss HP <= 0
+    READY --> DEFEAT: Player HP <= 0
+    PIECE_1_PLACED --> DEFEAT: Player HP <= 0
+```
+
+* **Thứ tự ưu tiên thắng:** Ngay khi bất kỳ mảnh nào (kể cả Mảnh 1) đưa `boss.hp <= 0`, game kết thúc **VICTORY ngay lập tức** — bỏ qua kiểm tra Mid-turn Stuck và bỏ qua lượt Boss.
+* **Không có Undo Mảnh 1:** Một khi đặt Mảnh 1 lên bàn 8x8, icon `↩` ẩn và nước đi bị khóa cứng.
+* **Auto-save (`SaveManager`):** Lưu JSON (`save_version = 1`) vào `user://block_slash_autosave.json` sau mỗi bước quan trọng (vào lượt mới, cắt khối, hủy cắt, đặt Mảnh 1, sau khi Boss đánh/đập). Đọc bằng `JSON.new().parse()` để xử lý file hỏng/lệch version an toàn không crash và không spam log lỗi. Tự xóa file save khi `VICTORY`/`DEFEAT` hoặc Restart.
+
+### 4.7. UX Mobile & Âm thanh thủ tục
+* **Bố cục Thớt cắt tối giản (`CuttingBoardView`):** Bỏ thanh nút dưới đáy để dành trọn `32%` chiều cao cho vuốt ngón cái. Icon **`↩` (Undo Cut)** đặt ở góc phải trên bên trong khung Thớt cắt (chỉ hiện ở pha `SLASHED`). Khi khối gốc đặt vừa nguyên vẹn (`can_drag_whole == true`), **nhấn giữa ô khối gốc và kéo thẳng lên** (hoặc kéo vượt mép trên khi chưa cắt hợp lệ) sẽ nhấc nguyên khối (`x1.5`).
+* **Cached Hover Preview (`BoardView`):** Khóa cache theo `(piece_instance_id, gx, gy, combo_streak, was_uncut)` — chỉ chạy `preview_clear` và `DamageCalculator` khi tọa độ snap đổi.
+* **Touch Offset (`DragDropController`):** Nâng khối đang kéo cao hơn đầu ngón tay **`1.75` ô** để không che Ghost Preview; thả hụt sẽ tween đàn hồi (`0.16s`, `TRANS_BACK`) về Thớt cắt.
+* **Anti-Misclick (`ResultPopup`):** Khóa nút **Chơi lại** trong **`0.7s`** đầu sau khi hiện popup Thắng/Thua.
+* **Procedural SFX (`ProceduralSfx`):** `AudioStreamGenerator` (`22050 Hz`) tổng hợp sóng sin + nhiễu ngắn có fade-in/fade-out (`slash_snap`, `place_piece`, `line_clear` tăng pitch theo combo, `boss_hit`, `victory`, `defeat`). Lưu cấu hình Mute vào `user://block_slash_settings.json` và tự tắt khi `DisplayServer.get_name() == "headless"`.
+
+---
+
+## 5. Kiểm thử Headless & Export APK
+
+### Chạy toàn bộ 4 bộ test (tổng **422 assertions, 0 failed**)
+```powershell
+$godot = (Get-Command Godot_v4.8-stable_win64_console.exe).Source
+& $godot --headless --path . --script tests/run-core-tests.gd    # 117 passed
+& $godot --headless --path . --script tests/run-phase2-tests.gd  # 242 passed + benchmark
+& $godot --headless --path . --script tests/run-phase3-tests.gd  # 28 passed
+& $godot --headless --path . --script tests/run-phase4-tests.gd  # 35 passed
+```
+
+### Chạy game & Export Android APK
+```powershell
+# Mở chạy thử trực tiếp
+Godot_v4.8-stable_win64.exe --path .
+
+# Export Debug APK (arm64-v8a + armeabi-v7a)
+Godot_v4.8-stable_win64_console.exe --headless --path . --export-debug "Android" "builds/block-slash-v0.1.apk"
+
+# Cài đè lên điện thoại qua USB
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r ".\builds\block-slash-v0.1.apk"
+```
