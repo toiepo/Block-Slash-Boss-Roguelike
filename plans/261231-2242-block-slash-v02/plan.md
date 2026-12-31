@@ -1,7 +1,7 @@
 ---
 title: "Block Slash v0.2 Implementation Plan"
 description: "2-stage roadmap for Block Slash v0.2: v0.2a (Core Roguelike Run: 3 Boss floors, 14 Relics, Shield/Heal/Steel, CutConstraints, Save v2) and v0.2b (Mobile Feel & Visual Polish)."
-status: in_progress
+status: done
 priority: high
 effort: high
 branch: main
@@ -20,7 +20,7 @@ Expand the validated MVP v0.1 core loop into a full replayable **3-floor Boss Ro
 | Stage | File | Status | Scope |
 |---|---|---|---|
 | **v0.2a: Core Roguelike Run** | [phase-01-v02a-core-roguelike-run.md](./phase-01-v02a-core-roguelike-run.md) | done | `SHIELD`/`HEAL`/`is_steel`/`cut_adjacent`, `CutConstraints`, 3 Boss floors, 14 Relics, Relic Draft popup, Save v2, `run-v02a-tests.gd` |
-| **v0.2b: Mobile Feel & Visual Polish** | [phase-02-v02b-mobile-feel-and-visual-polish.md](./phase-02-v02b-mobile-feel-and-visual-polish.md) | pending | Custom Theme/9-slice/Font, `GPUParticles2D`, 2D Shaders, Boss animations, floating DMG numbers, Android Haptics, Safe Area, custom App Icon |
+| **v0.2b: Mobile Feel & Visual Polish** | [phase-02-v02b-mobile-feel-and-visual-polish.md](./phase-02-v02b-mobile-feel-and-visual-polish.md) | done | Custom Theme/9-slice/Font, `GPUParticles2D`, 2D Shaders, Boss animations, floating DMG numbers, Android Haptics, Main Menu, 3-step Tutorial, custom App Icon, `block-slash-v0.2.apk` |
 
 ## Core Constraints
 

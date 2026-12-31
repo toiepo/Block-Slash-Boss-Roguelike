@@ -70,9 +70,7 @@ static func split_by_walls(root_piece: BlockPiece, walls: Dictionary) -> Diction
 		while head < queue.size():
 			var cur: Vector2i = queue[head]
 			head += 1
-			var c_clone: CellData = cell_map[cur].clone()
-			c_clone.cut_adjacent = bool(adj_map.get(cur, false))
-			group.append({"x": cur.x, "y": cur.y, "data": c_clone})
+			group.append({"x": cur.x, "y": cur.y, "data": cell_map[cur]})
 			for d in DIRS:
 				var nxt: Vector2i = cur + d
 				if not cell_map.has(nxt) or visited.has(nxt):
@@ -86,8 +84,8 @@ static func split_by_walls(root_piece: BlockPiece, walls: Dictionary) -> Diction
 	var piece_a: BlockPiece = null
 	var piece_b: BlockPiece = null
 	if groups.size() == 2:
-		piece_a = _build_sub_piece(groups[0])
-		piece_b = _build_sub_piece(groups[1])
+		piece_a = _build_sub_piece(groups[0], adj_map)
+		piece_b = _build_sub_piece(groups[1], adj_map)
 
 	return {
 		"components": groups.size(),
@@ -103,7 +101,7 @@ static func canonical_pair_key(piece_a: BlockPiece, piece_b: BlockPiece) -> Stri
 	return "%d:%d" % [mini(ma, mb), maxi(ma, mb)]
 
 
-static func _build_sub_piece(group: Array[Dictionary]) -> BlockPiece:
+static func _build_sub_piece(group: Array[Dictionary], adj_map: Dictionary) -> BlockPiece:
 	var min_x: int = 2147483647
 	var min_y: int = 2147483647
 	for entry in group:
@@ -113,7 +111,11 @@ static func _build_sub_piece(group: Array[Dictionary]) -> BlockPiece:
 			min_x = cx
 		if cy < min_y:
 			min_y = cy
-	return BlockPiece.from_cells(group, Vector2i(min_x, min_y))
+	var sub: BlockPiece = BlockPiece.from_cells(group, Vector2i(min_x, min_y))
+	for entry in sub.cells:
+		var orig_pos := Vector2i(min_x + int(entry["x"]), min_y + int(entry["y"]))
+		(entry["data"] as CellData).cut_adjacent = bool(adj_map.get(orig_pos, false))
+	return sub
 
 
 static func is_border_vertex(v: Vector2i, w: int, h: int) -> bool:

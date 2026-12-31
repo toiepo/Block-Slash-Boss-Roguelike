@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/audio/procedural-sfx.gd" id="7_sfx"]
 [ext_resource type="Script" path="res://scripts/ui/relic-bar-view.gd" id="8_rbar"]
 [ext_resource type="Script" path="res://scripts/ui/relic-draft-popup.gd" id="9_rdraft"]
+[ext_resource type="Script" path="res://scripts/ui/fx-controller.gd" id="10_fx"]
+[ext_resource type="Script" path="res://scripts/ui/tutorial-overlay.gd" id="11_tut"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -26,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.055, 0.082, 0.145, 1)
+color = Color(0.085, 0.072, 0.062, 1)
 
 [node name="MainLayout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -60,26 +62,36 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="BossRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="BossHpLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 20
 text = "T1/3 • Stone Golem  550/550"
 
+[node name="MenuButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "☰"
+
 [node name="MuteButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "🔊"
 
 [node name="RestartButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "↻"
@@ -88,6 +100,8 @@ text = "↻"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.78, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 18
 text = "Đập 15 DMG + 2 Đá trong 3 lượt"
 
@@ -106,6 +120,8 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 19
 text = "HP 100/100"
 
@@ -113,6 +129,8 @@ text = "HP 100/100"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.25, 0.9, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 19
 text = "COMBO -"
 
@@ -131,7 +149,7 @@ script = ExtResource("8_rbar")
 [node name="StatusLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.88, 0.95, 1)
+theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
 theme_override_font_sizes/font_size = 16
 text = "Vuốt cắt khối thành 2 mảnh"
 horizontal_alignment = 1
@@ -192,6 +210,28 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_drag")
+
+[node name="FxController" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_fx")
+
+[node name="TutorialOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11_tut")
 
 [node name="RelicDraftPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true

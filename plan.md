@@ -153,12 +153,13 @@ Mục tiêu của v0.1 là kiểm chứng cảm giác tay (Core Feel) của vòn
 * [x] Bộ kiểm tra Soft-Stuck (nháy Undo Cut), Mid-turn Stuck và True Deadlock (Boss đập trừ `20 HP` + dọn vùng `3x3`).
 * [x] Local Auto-save sau mỗi bước quan trọng (`user://block_slash_autosave.json`).
 
-### Lộ trình v0.2 (Xem chi tiết tại `plans/261231-2242-block-slash-v02/plan.md`)
+### Lộ trình v0.2 (Đã hoàn thành — Xem `plans/261231-2242-block-slash-v02/plan.md`)
 
-* **v0.2a — Core Roguelike Run (Đang triển khai):**
+* **v0.2a — Core Roguelike Run (`done`):**
   * Ô `SHIELD` (`+8` giáp) & `HEAL` (`+6 HP`, HP giữ xuyên tầng), cờ `is_steel` & `cut_adjacent`.
   * `CutConstraints` (`locked_axis`, `steel_cells`) đồng bộ `GridSeamSlasher`, `DeadlockSolver` & Smart Block Spawner.
   * Chuỗi 3 tầng Boss: `Stone Golem` (`550 HP`) → `Frost Warden` (`850 HP`, khóa 1 trục cắt) → `Ironclad` (`1200 HP`, ô Thép).
   * Kho 14 Cổ vật + màn hình chọn 1 trong 3 Cổ vật (`0.5s` cooldown) + Auto-save v2 (lưu cả trạng thái Draft).
-* **v0.2b — Mobile Feel & Visual Polish (Kế tiếp):**
-  * Theme/Font riêng, `GPUParticles2D`, 2D Shader, animation Boss, số sát thương bay, Haptics, Safe Area & icon app riêng.
+* **v0.2b — Mobile Feel & Visual Polish (`done`):**
+  * `HapticsManager` (4 mức rung), `ThemePalette` động 3 tầng (*Stone Cavern* / *Frost Cavern* / *Iron Forge*), shader `slash-glow.gdshader`, `GPUParticles2D`, floating `+DMG`, Boss white hit-flash.
+  * `MainMenu` (`Continue` khi có save v2, `New Run`, SFX/Haptics toggle), hướng dẫn tương tác 3 bước (`TutorialOverlay`), icon app riêng (`assets/app-icon.svg`) & export **`block-slash-v0.2.apk`**.

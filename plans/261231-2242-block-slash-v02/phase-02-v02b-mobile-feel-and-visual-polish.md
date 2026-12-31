@@ -6,7 +6,7 @@
 
 ## Overview
 - **Priority:** Medium
-- **Status:** pending
+- **Status:** done
 - **Description:** Elevate the visual craft and tactile game feel on Android/iOS without modifying core logic in `scripts/core/`.
 
 ## Planned Scope

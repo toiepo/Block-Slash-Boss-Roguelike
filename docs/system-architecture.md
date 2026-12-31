@@ -1,6 +1,6 @@
 # Block Slash — Kiến trúc Hệ thống & Thuật toán
 
-Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.2a — Core Roguelike Run)**.
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.2b — Core Roguelike Run + Mobile Feel & Visual Polish)**.
 
 ---
 
@@ -79,7 +79,20 @@ Block_Slash_Boss_Roguelike/
   * `cutting-board-painter.gd` (78 dòng) — tách phần vẽ `_draw()` (`steel_cells`, live split, lock banner) khỏi `cutting-board-view.gd` (139 dòng).
   * `relic-bar-view.gd` (63 dòng) — dãy icon Cổ vật trên Top HUD kèm tooltip 1 dòng khi chạm.
   * `relic-draft-popup.gd` (104 dòng) — màn hình chọn 1 trong 3 Cổ vật (`0.5s` anti-misclick cooldown).
-  * Cập nhật `cell-draw-helper.gd` (`SHIELD`, `HEAL`, `is_steel`, `cut_adjacent`), `hud-view.gd` (`T1/3`, `🛡`), `result-popup.gd` (`RUN VICTORY!` + danh sách Cổ vật).
+  * Cập nhật `cell-draw-helper.gd` (`SHIELD`, `HEAL`, `is_steel`, `cut_adjacent`), `hud-view.gd` (`T1/3`, `🛡`, Menu button, Boss hit-flash), `result-popup.gd` (`RUN VICTORY!` + danh sách Cổ vật).
+
+### Bổ sung mới trong v0.2b
+* **Audio & Haptics (`scripts/audio/`):**
+  * `haptics-manager.gd` (49 dòng) — rung `Input.vibrate_handheld` 4 mức (`25/15/35–55/80 ms`), lưu `haptics_enabled` trong `settings.json`, tự no-op khi headless/desktop.
+* **Mỹ thuật, Shader & FX (`scripts/ui/`, `shaders/`, `assets/`):**
+  * `theme-palette.gd` (56 dòng) — bảng màu động 3 tầng (*Stone Cavern*, *Frost Cavern*, *Iron Forge*).
+  * `shaders/slash-glow.gdshader` + `fx-controller.gd` (115 dòng) — vệt sáng chẻ khối, `GPUParticles2D` one-shot nhẹ (tương thích `gl_compatibility`), số `+DMG` bay lên thanh máu Boss, tự tắt an toàn trong `--headless`.
+  * `assets/app-icon.svg` — icon ứng dụng tối giản (khối vuông bị vệt chém chữ L).
+* **Menu chính & Tutorial (`scenes/`, `scripts/ui/`):**
+  * `scenes/main-menu.tscn` + `main-menu.gd` (64 dòng) — `run/main_scene` mới, hiện nút `Tiếp tục` kèm tầng & tên Boss khi có save v2 hợp lệ, toggle SFX/Rung.
+  * `tutorial-overlay.gd` (130 dòng) — hướng dẫn tương tác 3 bước không chặn thao tác (kèm nút `Bỏ qua`, lưu `tutorial_completed`).
+* **Tối ưu hiệu năng trước v0.2b:**
+  * Loại bỏ `.clone()` dư trong BFS `slash-bfs-helper.gd`, thêm fast-path trong `grid-seam-slasher.gd` bỏ qua check `CutConstraints` khi rỗng và bỏ qua L-cut/trục bị khóa khi `locked_axis != NONE` (benchmark Phase 2 giảm từ `12.968 ms` → **`8.386 ms`**; `RunSpawner` tầng 3 Ironclad trung bình **`6.257 ms`** / lượt).
 
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|
@@ -235,14 +248,15 @@ stateDiagram-v2
 
 ## 5. Kiểm thử Headless & Export APK
 
-### Chạy toàn bộ 5 bộ test (tổng **476 assertions, 0 failed**)
+### Chạy toàn bộ 6 bộ test (tổng **505 assertions, 0 failed**)
 ```powershell
 $godot = (Get-Command Godot_v4.8-stable_win64_console.exe).Source
 & $godot --headless --path . --script tests/run-core-tests.gd    # 117 passed
-& $godot --headless --path . --script tests/run-phase2-tests.gd  # 242 passed + benchmark
+& $godot --headless --path . --script tests/run-phase2-tests.gd  # 242 passed + benchmark (8.386 ms)
 & $godot --headless --path . --script tests/run-phase3-tests.gd  # 28 passed
 & $godot --headless --path . --script tests/run-phase4-tests.gd  # 35 passed
 & $godot --headless --path . --script tests/run-v02a-tests.gd    # 54 passed
+& $godot --headless --path . --script tests/run-v02b-tests.gd    # 29 passed + Ironclad benchmark (6.257 ms)
 ```
 
 ### Chạy game & Export Android APK

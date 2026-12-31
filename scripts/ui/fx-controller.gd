@@ -1,0 +1,115 @@
+class_name FxController
+extends Control
+
+## Lightweight gl_compatibility visual FX overlay: slash glow shader, GPUParticles2D bursts, and floating +DMG.
+
+const SLASH_SHADER: Shader = preload("res://shaders/slash-glow.gdshader")
+
+var _is_headless: bool = false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_is_headless = (DisplayServer.get_name() == "headless")
+
+
+func is_headless_safe() -> bool:
+	return _is_headless
+
+
+func spawn_line_clear_burst(global_pos: Vector2, color: Color) -> void:
+	_spawn_burst(global_pos, color, 16, 220.0, 0.42, 7.0)
+
+
+func spawn_boss_hit_sparks(global_pos: Vector2, color: Color) -> void:
+	_spawn_burst(global_pos, color, 14, 260.0, 0.36, 6.0)
+
+
+func spawn_slam_dust(global_pos: Vector2) -> void:
+	_spawn_burst(global_pos, Color(0.88, 0.76, 0.62), 16, 180.0, 0.48, 9.0)
+
+
+func spawn_slash_glow(p0_global: Vector2, p1_global: Vector2, color: Color = Color(1.0, 0.90, 0.35)) -> void:
+	var local_a: Vector2 = p0_global - global_position
+	var local_b: Vector2 = p1_global - global_position
+	var diff: Vector2 = local_b - local_a
+	var length: float = maxf(16.0, diff.length())
+	var rect := ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.size = Vector2(length, 28.0)
+	rect.position = local_a - Vector2(0.0, 14.0)
+	rect.pivot_offset = Vector2(0.0, 14.0)
+	rect.rotation = diff.angle()
+
+	var mat := ShaderMaterial.new()
+	mat.shader = SLASH_SHADER
+	mat.set_shader_parameter("glow_color", color)
+	mat.set_shader_parameter("progress", 0.0)
+	rect.material = mat
+	add_child(rect)
+
+	if _is_headless or not is_inside_tree():
+		rect.queue_free()
+		return
+	var tw: Tween = create_tween()
+	tw.tween_method(func(v: float) -> void:
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("progress", v)
+	, 0.0, 1.0, 0.24)
+	tw.finished.connect(rect.queue_free)
+
+
+func spawn_floating_damage(from_global: Vector2, to_global: Vector2, dmg: int, color: Color = Color(1.0, 0.88, 0.25)) -> void:
+	if dmg <= 0:
+		return
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = "+%d" % dmg
+	lbl.add_theme_font_size_override("font_size", 34 if dmg >= 150 else 28)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06))
+	lbl.add_theme_constant_override("outline_size", 6)
+	var start_pos: Vector2 = from_global - global_position - Vector2(36.0, 18.0)
+	var end_pos: Vector2 = to_global - global_position - Vector2(36.0, 18.0)
+	lbl.position = start_pos
+	lbl.scale = Vector2(0.55, 0.55)
+	lbl.pivot_offset = Vector2(36.0, 18.0)
+	add_child(lbl)
+
+	if _is_headless or not is_inside_tree():
+		lbl.queue_free()
+		return
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector2(1.22, 1.22), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "scale", Vector2(0.95, 0.95), 0.28).set_delay(0.12)
+	tw.tween_property(lbl, "position", end_pos, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.22).set_delay(0.36)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _spawn_burst(global_pos: Vector2, color: Color, amount: int, speed: float, lifetime: float, scale_px: float) -> void:
+	if _is_headless or not is_inside_tree():
+		return
+	var gp := GPUParticles2D.new()
+	gp.position = global_pos - global_position
+	gp.one_shot = true
+	gp.explosiveness = 0.92
+	gp.amount = amount
+	gp.lifetime = lifetime
+
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, -1, 0)
+	mat.spread = 180.0
+	mat.initial_velocity_min = speed * 0.45
+	mat.initial_velocity_max = speed
+	mat.gravity = Vector3(0, 260.0, 0)
+	mat.scale_min = scale_px * 0.65
+	mat.scale_max = scale_px * 1.25
+	mat.color = color
+	gp.process_material = mat
+	add_child(gp)
+	gp.emitting = true
+	get_tree().create_timer(lifetime + 0.15).timeout.connect(func() -> void:
+		if is_instance_valid(gp):
+			gp.queue_free()
+	)

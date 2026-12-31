@@ -1,32 +1,44 @@
 class_name GameScreen
 extends Control
 
-## Thin portrait UI binder connecting HudView, BoardView, CuttingBoardView, RelicDraftPopup, ResultPopup, and SFX.
+## Thin portrait UI binder connecting GameController, Themes, Haptics, FX, Tutorial, and Popups.
 
+const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
+
+@onready var bg_rect: ColorRect = $Background
 @onready var hud_view: HudView = %TopHud
 @onready var board_view: BoardView = %BoardView
 @onready var cutting_board: CuttingBoardView = %CuttingBoardView
 @onready var undo_cut_button: Button = %UndoCutButton
 @onready var sacrifice_button: Button = %SacrificeButton
 @onready var drag_controller: DragDropController = %DragDropController
+@onready var fx_controller: FxController = %FxController
+@onready var tutorial_overlay: TutorialOverlay = %TutorialOverlay
 @onready var relic_draft_popup: RelicDraftPopup = %RelicDraftPopup
 @onready var result_popup: ResultPopup = %ResultPopup
 @onready var sfx: ProceduralSfx = %ProceduralSfx
 
 var controller := GameController.new()
+var haptics := HapticsManager.new(true)
 var _undo_pulse_tween: Tween = null
+var _last_floor_themed: int = -1
+var _last_turn_seen: int = 1
 
 
 func _ready() -> void:
 	drag_controller.board_view = board_view
 	drag_controller.relic_manager = controller.relic_manager
-	sfx.set_muted(controller.save_manager.load_muted())
+	var settings: Dictionary = controller.save_manager.load_settings()
+	sfx.set_muted(bool(settings["muted"]))
 	hud_view.set_muted(sfx.is_muted())
+	haptics.set_enabled(bool(settings["haptics_enabled"]))
 
 	hud_view.mute_toggled.connect(_on_mute_toggled)
 	hud_view.restart_requested.connect(_on_restart_requested)
+	hud_view.menu_requested.connect(_on_menu_requested)
 	result_popup.play_again_requested.connect(_on_restart_requested)
 	relic_draft_popup.relic_selected.connect(_on_relic_selected)
+	tutorial_overlay.tutorial_finished.connect(_on_tutorial_finished)
 	cutting_board.cut_completed.connect(_on_cut_completed)
 	cutting_board.piece_drag_started.connect(_on_piece_drag_started)
 	cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
@@ -47,14 +59,30 @@ func _ready() -> void:
 		controller.start_new_run()
 	elif controller.phase == GameController.Phase.RELIC_DRAFT:
 		relic_draft_popup.show_draft(controller.pending_draft_options, controller.floor_index + 1)
+	_last_turn_seen = controller.turn_count
+	tutorial_overlay.start_if_needed(bool(settings["tutorial_completed"]))
 
 
 func _sync_all_views() -> void:
 	drag_controller.relic_manager = controller.relic_manager
 	board_view.set_board_state(controller.board_state)
 	hud_view.update_state(controller)
+	_apply_floor_theme(controller.floor_index)
 	_sync_cutting_board()
 	_update_action_buttons()
+	if controller.turn_count > _last_turn_seen:
+		_last_turn_seen = controller.turn_count
+		tutorial_overlay.on_turn_done()
+
+
+func _apply_floor_theme(f_idx: int) -> void:
+	if f_idx == _last_floor_themed: return
+	_last_floor_themed = f_idx
+	var pal: Dictionary = ThemePalette.get_palette(f_idx)
+	if bg_rect != null:
+		create_tween().tween_property(bg_rect, "color", pal["bg"], 0.35)
+	hud_view.apply_palette(pal)
+	board_view.apply_palette(pal)
 
 
 func _sync_cutting_board() -> void:
@@ -68,22 +96,17 @@ func _sync_cutting_board() -> void:
 		cutting_board.piece_a = controller.piece_a; cutting_board.piece_b = controller.piece_b
 		cutting_board.placed_a = controller.placed_a; cutting_board.placed_b = controller.placed_b
 		cutting_board.mode = CuttingBoardView.Mode.SPLIT
-		cutting_board.set_soft_stuck(controller.soft_stuck)
-		cutting_board.queue_redraw()
+		cutting_board.set_soft_stuck(controller.soft_stuck); cutting_board.queue_redraw()
 
 
 func _update_action_buttons() -> void:
 	var can_undo: bool = (controller.phase == GameController.Phase.SLASHED)
-	undo_cut_button.visible = can_undo
-	undo_cut_button.disabled = not can_undo
+	undo_cut_button.visible = can_undo; undo_cut_button.disabled = not can_undo
 	var can_sac: bool = controller.relic_manager.can_use_sacrifice() and controller.phase in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]
-	sacrifice_button.visible = can_sac
-	sacrifice_button.disabled = not can_sac
-	var can_whole: bool = (controller.phase == GameController.Phase.READY and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
-	cutting_board.set_can_drag_whole(can_whole)
+	sacrifice_button.visible = can_sac; sacrifice_button.disabled = not can_sac
+	cutting_board.set_can_drag_whole(controller.phase == GameController.Phase.READY and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
 	if _undo_pulse_tween != null and _undo_pulse_tween.is_valid():
-		_undo_pulse_tween.kill()
-		undo_cut_button.modulate = Color.WHITE
+		_undo_pulse_tween.kill(); undo_cut_button.modulate = Color.WHITE
 	if can_undo and controller.soft_stuck:
 		_undo_pulse_tween = create_tween().set_loops()
 		_undo_pulse_tween.tween_property(undo_cut_button, "modulate", Color(1.0, 0.85, 0.2), 0.35)
@@ -91,63 +114,57 @@ func _update_action_buttons() -> void:
 
 
 func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
-	sfx.play_slash_snap(); controller.apply_cut(pa, pb, ctx)
+	sfx.play_slash_snap(); haptics.vibrate_slash()
+	var c := cutting_board.global_position + cutting_board.size * 0.5
+	fx_controller.spawn_slash_glow(c - Vector2(120, 0), c + Vector2(120, 0), ThemePalette.get_palette(controller.floor_index)["spark"])
+	controller.apply_cut(pa, pb, ctx); tutorial_overlay.on_cut_done()
 	hud_view.set_status("Cắt sai — Bấm ↩!" if controller.soft_stuck else "Thả cả 2 mảnh lên bàn 8x8")
-
 
 func _on_undo_cut_pressed() -> void:
 	cutting_board.set_discard_mode(false)
-	if controller.undo_cut():
-		hud_view.set_status("Đã ghép lại khối — Chọn đường cắt mới")
-
+	if controller.undo_cut(): hud_view.set_status("Đã ghép lại khối — Chọn đường cắt mới")
 
 func _on_sacrifice_button_pressed() -> void:
-	if not controller.relic_manager.can_use_sacrifice():
-		return
-	cutting_board.set_discard_mode(not cutting_board.discard_mode)
-
+	if controller.relic_manager.can_use_sacrifice(): cutting_board.set_discard_mode(not cutting_board.discard_mode)
 
 func _on_piece_discard_requested(slot_id: int) -> void:
-	if controller.discard_piece(slot_id):
-		sfx.play_slash_snap()
-
+	if controller.discard_piece(slot_id): sfx.play_slash_snap(); haptics.vibrate_slash()
 
 func _on_piece_discarded(_slot_id: int) -> void:
-	cutting_board.set_discard_mode(false)
-	hud_view.set_status("Đã hi sinh 1 mảnh (1 lần/tầng)")
-
+	cutting_board.set_discard_mode(false); hud_view.set_status("Đã hi sinh 1 mảnh (1 lần/tầng)")
 
 func _on_piece_drag_started(slot_id: int, piece: BlockPiece, ptr_global: Vector2, origin_global: Vector2) -> void:
 	if drag_controller.is_busy(): cutting_board.set_hidden_slot(-1); return
 	if slot_id == 0:
 		if controller.phase != GameController.Phase.READY: cutting_board.set_hidden_slot(-1); return
-		drag_controller.start_drag(0, piece, ptr_global, origin_global, GridSeamSlasher.make_uncut_context(), controller.combo_streak)
-		return
-	if controller.phase not in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]:
-		cutting_board.set_hidden_slot(-1); return
+		drag_controller.start_drag(0, piece, ptr_global, origin_global, GridSeamSlasher.make_uncut_context(), controller.combo_streak); return
+	if controller.phase not in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]: cutting_board.set_hidden_slot(-1); return
 	drag_controller.start_drag(slot_id, piece, ptr_global, origin_global, controller.slash_context, controller.combo_streak)
-
 
 func _on_drag_cancelled(_slot_id: int) -> void: cutting_board.set_hidden_slot(-1)
 
 func _on_piece_dropped(slot_id: int, _piece: BlockPiece, gx: int, gy: int) -> void:
-	if controller.place_piece(slot_id, gx, gy): sfx.play_place_piece()
+	if controller.place_piece(slot_id, gx, gy): sfx.play_place_piece(); haptics.vibrate_place()
 	cutting_board.set_hidden_slot(-1)
 
 func _on_damage_dealt(dmg: int, _bd: Dictionary, rows: Array[int], cols: Array[int]) -> void:
-	sfx.play_line_clear(controller.combo_streak); board_view.flash_cleared_lines(rows, cols)
+	sfx.play_line_clear(controller.combo_streak); haptics.vibrate_line_clear(rows.size() + cols.size(), controller.combo_streak)
+	board_view.flash_cleared_lines(rows, cols); hud_view.play_boss_hit_feedback()
+	var pal: Dictionary = ThemePalette.get_palette(controller.floor_index)
+	var from_pt: Vector2 = board_view.get_clear_center_global(rows, cols)
+	var to_pt: Vector2 = hud_view.get_boss_bar_center_global()
+	fx_controller.spawn_line_clear_burst(from_pt, pal["spark"])
+	fx_controller.spawn_boss_hit_sparks(to_pt, pal["accent"])
+	fx_controller.spawn_floating_damage(from_pt, to_pt, dmg, pal["spark"])
 	hud_view.set_status("+%d DMG!" % dmg)
 
 func _on_boss_attacked(dmg: int, garbage_cells: Array[Vector2i], locked_axis: int) -> void:
-	sfx.play_boss_hit(); hud_view.play_player_hit_feedback()
-	if locked_axis != CutConstraints.AxisLock.NONE:
-		var ax := "dọc" if locked_axis == CutConstraints.AxisLock.VERTICAL else "ngang"
-		hud_view.set_status("Boss -%d HP & khóa cắt %s!" % [dmg, ax])
-	else:
-		hud_view.set_status("Boss -%d HP (+%d đá rác)!" % [dmg, garbage_cells.size()])
+	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
+	hud_view.set_status("Boss -%d HP & khóa cắt %s!" % [dmg, "dọc" if locked_axis == CutConstraints.AxisLock.VERTICAL else "ngang"] if locked_axis != CutConstraints.AxisLock.NONE else "Boss -%d HP (+%d đá rác)!" % [dmg, garbage_cells.size()])
 
 func _on_boss_slammed(dmg: int, slam_origin: Vector2i, reason: String) -> void:
-	sfx.play_boss_hit(); hud_view.play_player_hit_feedback(); board_view.flash_3x3_slam(slam_origin)
+	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
+	board_view.flash_3x3_slam(slam_origin); fx_controller.spawn_slam_dust(board_view.get_cell_center_global(slam_origin + Vector2i(1, 1)))
 	hud_view.set_status("%s! Boss đập bàn -%d HP" % ["KẸT MẢNH 2" if reason == "mid_turn" else "TRUE DEADLOCK", dmg])
 
 func _on_relic_draft_ready(options: Array[String], floor_cleared: int) -> void:
@@ -162,9 +179,11 @@ func _on_match_ended(victory: bool, stats: Dictionary) -> void:
 	else: sfx.play_defeat()
 	result_popup.show_result(victory, stats, ResultPopup.DEFAULT_COOLDOWN_SEC)
 
-func _on_mute_toggled(muted: bool) -> void:
-	sfx.set_muted(muted); controller.save_manager.save_muted(muted)
-
+func _on_tutorial_finished() -> void: controller.save_manager.save_tutorial_completed(true)
+func _on_mute_toggled(muted: bool) -> void: sfx.set_muted(muted); controller.save_manager.save_muted(muted)
+func _on_menu_requested() -> void:
+	if is_inside_tree(): get_tree().change_scene_to_file(MENU_SCENE_PATH)
 func _on_restart_requested() -> void:
 	relic_draft_popup.hide_popup(); result_popup.hide_popup()
+	_last_floor_themed = -1; _last_turn_seen = 1
 	controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")

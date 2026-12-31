@@ -87,7 +87,7 @@ static func evaluate_path(piece: BlockPiece, cut_path: Array[Vector2i], constrai
 		return _invalid_result(1 if piece != null and not piece.cells.is_empty() else 0)
 	if not SlashBfsHelper.is_valid_geometry(cut_path, piece.width, piece.height):
 		return _invalid_result(1)
-	if constraints != null and not constraints.is_path_allowed(cut_path, piece.width, piece.height):
+	if constraints != null and not constraints.is_empty() and not constraints.is_path_allowed(cut_path, piece.width, piece.height):
 		return _invalid_result(1)
 
 	var walls: Dictionary = SlashBfsHelper.build_wall_set(cut_path)
@@ -116,19 +116,25 @@ static func enumerate_valid_splits(piece: BlockPiece, constraints: CutConstraint
 	var results: Array[Dictionary] = []
 	if piece == null or piece.cells.is_empty(): return results
 	var w: int = piece.width; var h: int = piece.height; var seen_pairs: Dictionary = {}
-	for vx in range(1, w):
-		var vp: Array[Vector2i] = []
-		for vy in range(h + 1): vp.append(Vector2i(vx, vy))
-		_try_record_split(piece, vp, seen_pairs, results, constraints)
-	for vy in range(1, h):
-		var hp: Array[Vector2i] = []
-		for vx in range(w + 1): hp.append(Vector2i(vx, vy))
-		_try_record_split(piece, hp, seen_pairs, results, constraints)
-	for vx in range(1, w):
+	var active_cons: CutConstraints = constraints if (constraints != null and not constraints.is_empty()) else null
+	var lock_axis: int = active_cons.locked_axis if active_cons != null else CutConstraints.AxisLock.NONE
+
+	if lock_axis != CutConstraints.AxisLock.VERTICAL:
+		for vx in range(1, w):
+			var vp: Array[Vector2i] = []
+			for vy in range(h + 1): vp.append(Vector2i(vx, vy))
+			_try_record_split(piece, vp, seen_pairs, results, active_cons)
+	if lock_axis != CutConstraints.AxisLock.HORIZONTAL:
 		for vy in range(1, h):
-			for dx in [-1, 1]:
-				for dy in [-1, 1]:
-					_try_record_split(piece, SlashBfsHelper.build_l_path(vx, vy, dx, dy, w, h), seen_pairs, results, constraints)
+			var hp: Array[Vector2i] = []
+			for vx in range(w + 1): hp.append(Vector2i(vx, vy))
+			_try_record_split(piece, hp, seen_pairs, results, active_cons)
+	if lock_axis == CutConstraints.AxisLock.NONE:
+		for vx in range(1, w):
+			for vy in range(1, h):
+				for dx in [-1, 1]:
+					for dy in [-1, 1]:
+						_try_record_split(piece, SlashBfsHelper.build_l_path(vx, vy, dx, dy, w, h), seen_pairs, results, active_cons)
 	return results
 
 
