@@ -48,7 +48,7 @@ static func get_template_coords(idx: int) -> Array[Vector2i]:
 	return result
 
 
-static func build_piece(template_idx: int, rng: RandomNumberGenerator) -> BlockPiece:
+static func build_piece(template_idx: int, rng: RandomNumberGenerator, rate_overrides: Dictionary = {}) -> BlockPiece:
 	var coords: Array[Vector2i] = get_template_coords(template_idx)
 	if coords.is_empty():
 		return BlockPiece.new()
@@ -64,13 +64,22 @@ static func build_piece(template_idx: int, rng: RandomNumberGenerator) -> BlockP
 
 	var cursor: int = 0
 	var sword_count: int = rng.randi_range(1, 2)
+	if rng.randf() < float(rate_overrides.get("extra_sword_chance", 0.0)):
+		sword_count += 1
 	for _s in range(sword_count):
 		if cursor < indices.size():
 			types[indices[cursor]] = CellData.Type.SWORD
 			cursor += 1
 
-	if rng.randf() < 0.30 and cursor < indices.size():
+	var double_chance: float = float(rate_overrides.get("double_chance", 0.30))
+	if rng.randf() < double_chance and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.DOUBLE
+		cursor += 1
+	if rng.randf() < 0.25 and cursor < indices.size():
+		types[indices[cursor]] = CellData.Type.SHIELD
+		cursor += 1
+	if rng.randf() < 0.20 and cursor < indices.size():
+		types[indices[cursor]] = CellData.Type.HEAL
 
 	var raw_cells: Array[Dictionary] = []
 	for i in range(coords.size()):
@@ -82,9 +91,26 @@ static func build_piece(template_idx: int, rng: RandomNumberGenerator) -> BlockP
 	return BlockPiece.from_cells(raw_cells)
 
 
-static func roll_random_piece(rng: RandomNumberGenerator) -> BlockPiece:
+static func apply_steel_cells(piece: BlockPiece, rng: RandomNumberGenerator, count: int) -> Array[Vector2i]:
+	var marked: Array[Vector2i] = []
+	if piece == null or piece.cells.is_empty() or count <= 0:
+		return marked
+	var indices: Array[int] = []
+	for i in range(piece.cells.size()):
+		indices.append(i)
+	_shuffle_ints(indices, rng)
+	var limit: int = mini(count, indices.size())
+	for k in range(limit):
+		var entry: Dictionary = piece.cells[indices[k]]
+		var cdata: CellData = entry["data"]
+		cdata.is_steel = true
+		marked.append(Vector2i(int(entry["x"]), int(entry["y"])))
+	return marked
+
+
+static func roll_random_piece(rng: RandomNumberGenerator, rate_overrides: Dictionary = {}) -> BlockPiece:
 	var idx: int = rng.randi_range(0, TEMPLATES.size() - 1)
-	return build_piece(idx, rng)
+	return build_piece(idx, rng, rate_overrides)
 
 
 static func is_shape_connected(coords: Array[Vector2i]) -> bool:

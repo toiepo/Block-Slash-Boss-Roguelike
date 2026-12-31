@@ -1,7 +1,7 @@
 class_name ResultPopup
 extends ColorRect
 
-## Victory / Defeat modal overlay enforcing 0.7s anti-misclick cooldown on Play Again.
+## Run Victory / Defeat modal overlay enforcing 0.7s anti-misclick cooldown on Play Again.
 
 signal play_again_requested()
 
@@ -24,15 +24,26 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 	var token: int = _show_token
 	visible = true
 
-	title_label.text = "VICTORY!" if victory else "DEFEAT"
+	title_label.text = "RUN VICTORY!" if victory else "DEFEAT"
 	title_label.add_theme_color_override(
 		"font_color",
 		Color(0.25, 0.92, 0.72) if victory else Color(0.98, 0.32, 0.38)
 	)
-	stats_label.text = "Số lượt: %d\nTổng sát thương: %d\nCombo cao nhất: x%d" % [
+	var relic_names: Array[String] = []
+	var owned: Variant = stats.get("owned_relics", [])
+	if owned is Array:
+		for rid in owned:
+			var info: Dictionary = RelicDatabase.get_relic(str(rid))
+			if not info.is_empty():
+				relic_names.append("%s %s" % [str(info["icon"]), str(info["name"])])
+	var relics_line: String = "Cổ vật: " + (", ".join(relic_names) if not relic_names.is_empty() else "Không")
+	stats_label.text = "Tầng: %d/%d\nSố lượt: %d\nTổng sát thương: %d\nCombo cao nhất: x%d\n%s" % [
+		int(stats.get("floors_cleared", 0)),
+		int(stats.get("total_floors", BossDatabase.FLOOR_COUNT)),
 		int(stats.get("turns", 1)),
 		int(stats.get("total_damage", 0)),
 		int(stats.get("max_combo", 0)),
+		relics_line,
 	]
 
 	play_again_button.disabled = true

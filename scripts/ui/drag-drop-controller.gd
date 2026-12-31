@@ -9,6 +9,7 @@ signal drag_cancelled(slot_id: int)
 const TOUCH_OFFSET_CELLS: float = 1.75
 
 var board_view: BoardView = null
+var relic_manager: RelicManager = null
 
 var _is_dragging: bool = false
 var _is_returning: bool = false
@@ -78,7 +79,7 @@ func _update_pointer(pointer_global: Vector2) -> void:
 	var board_global_rect := Rect2(board_view.global_position + grid_rect.position, grid_rect.size)
 	if board_global_rect.grow(cell_px * 0.85).has_point(lifted_center):
 		var origin: Vector2i = board_view.screen_to_grid_origin(lifted_center, _piece)
-		board_view.update_hover_preview(_piece, origin.x, origin.y, _combo_streak, _slash_context)
+		board_view.update_hover_preview(_piece, origin.x, origin.y, _combo_streak, _slash_context, relic_manager)
 	else:
 		board_view.clear_hover_preview()
 	queue_redraw()

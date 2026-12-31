@@ -1,0 +1,63 @@
+class_name RelicBarView
+extends VBoxContainer
+
+## Compact horizontal row of owned Relic icon buttons with a 1-line tap tooltip.
+
+var _icons_row: HBoxContainer = null
+var _tooltip_label: Label = null
+var _last_signature: String = "__init__"
+var _selected_id: String = ""
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 2)
+	_icons_row = HBoxContainer.new()
+	_icons_row.add_theme_constant_override("separation", 4)
+	add_child(_icons_row)
+	_tooltip_label = Label.new()
+	_tooltip_label.add_theme_font_size_override("font_size", 14)
+	_tooltip_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.45))
+	_tooltip_label.visible = false
+	add_child(_tooltip_label)
+
+
+func set_owned_relics(ids: Array[String]) -> void:
+	var sig: String = ",".join(ids)
+	if sig == _last_signature:
+		return
+	_last_signature = sig
+	if _icons_row == null:
+		return
+	for child in _icons_row.get_children():
+		child.queue_free()
+	if ids.is_empty():
+		_selected_id = ""
+		_tooltip_label.visible = false
+		return
+	for rid in ids:
+		var info: Dictionary = RelicDatabase.get_relic(rid)
+		if info.is_empty():
+			continue
+		var btn := Button.new()
+		btn.text = str(info["icon"])
+		btn.custom_minimum_size = Vector2(34, 30)
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.tooltip_text = "%s: %s" % [str(info["name"]), str(info["desc"])]
+		btn.pressed.connect(func() -> void: _on_icon_pressed(rid))
+		_icons_row.add_child(btn)
+	if not ids.has(_selected_id):
+		_selected_id = ""
+		_tooltip_label.visible = false
+
+
+func _on_icon_pressed(rid: String) -> void:
+	if _selected_id == rid:
+		_selected_id = ""
+		_tooltip_label.visible = false
+		return
+	var info: Dictionary = RelicDatabase.get_relic(rid)
+	if info.is_empty():
+		return
+	_selected_id = rid
+	_tooltip_label.text = "%s: %s" % [str(info["name"]), str(info["desc"])]
+	_tooltip_label.visible = true

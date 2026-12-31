@@ -5,27 +5,23 @@ extends RefCounted
 ## Allows straight cuts and 90-degree L-cuts from outer border to outer border yielding 2 pieces.
 
 var root_piece: BlockPiece = null
+var active_constraints: CutConstraints = null
 var path: Array[Vector2i] = []
 var has_turned: bool = false
 var is_active: bool = false
 
 
 func reset() -> void:
-	root_piece = null
-	path.clear()
-	has_turned = false
-	is_active = false
+	root_piece = null; active_constraints = null
+	path.clear(); has_turned = false; is_active = false
 
 
-func start_cut(piece: BlockPiece, start_vertex: Vector2i) -> bool:
+func start_cut(piece: BlockPiece, start_vertex: Vector2i, constraints: CutConstraints = null) -> bool:
 	reset()
-	if piece == null or piece.cells.is_empty():
-		return false
-	if not is_border_vertex(start_vertex, piece.width, piece.height):
-		return false
-	root_piece = piece
-	path.append(start_vertex)
-	is_active = true
+	if piece == null or piece.cells.is_empty(): return false
+	if not is_border_vertex(start_vertex, piece.width, piece.height): return false
+	root_piece = piece; active_constraints = constraints
+	path.append(start_vertex); is_active = true
 	return true
 
 
@@ -48,10 +44,9 @@ func step_vertex(next_v: Vector2i) -> bool:
 		return true
 
 	# Reject self-intersection and extending past a border-to-border cut (ignore slides along start border).
-	if path.has(next_v):
-		return false
-	if path.size() >= 2 and is_border_vertex(last, w, h) and not _all_on_same_border(path, w, h):
-		return false
+	if path.has(next_v): return false
+	if path.size() >= 2 and is_border_vertex(last, w, h) and not _all_on_same_border(path, w, h): return false
+	if active_constraints != null and not active_constraints.is_segment_allowed(last, next_v, w, h): return false
 
 	if path.size() >= 2:
 		var prev_axis: int = SlashBfsHelper.segment_axis(path[path.size() - 2], last)
@@ -70,9 +65,8 @@ func get_path() -> Array[Vector2i]:
 
 
 func evaluate_current() -> Dictionary:
-	if root_piece == null:
-		return _invalid_result(0)
-	return evaluate_path(root_piece, path)
+	if root_piece == null: return _invalid_result(0)
+	return evaluate_path(root_piece, path, active_constraints)
 
 
 static func is_border_vertex(v: Vector2i, w: int, h: int) -> bool:
@@ -88,10 +82,12 @@ static func make_uncut_context() -> Dictionary:
 	}
 
 
-static func evaluate_path(piece: BlockPiece, cut_path: Array[Vector2i]) -> Dictionary:
+static func evaluate_path(piece: BlockPiece, cut_path: Array[Vector2i], constraints: CutConstraints = null) -> Dictionary:
 	if piece == null or piece.cells.is_empty() or cut_path.size() < 2:
 		return _invalid_result(1 if piece != null and not piece.cells.is_empty() else 0)
 	if not SlashBfsHelper.is_valid_geometry(cut_path, piece.width, piece.height):
+		return _invalid_result(1)
+	if constraints != null and not constraints.is_path_allowed(cut_path, piece.width, piece.height):
 		return _invalid_result(1)
 
 	var walls: Dictionary = SlashBfsHelper.build_wall_set(cut_path)
@@ -116,44 +112,32 @@ static func evaluate_path(piece: BlockPiece, cut_path: Array[Vector2i]) -> Dicti
 	}
 
 
-static func enumerate_valid_splits(piece: BlockPiece) -> Array[Dictionary]:
+static func enumerate_valid_splits(piece: BlockPiece, constraints: CutConstraints = null) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	if piece == null or piece.cells.is_empty():
-		return results
-	var w: int = piece.width
-	var h: int = piece.height
-	var seen_pairs: Dictionary = {}
-
+	if piece == null or piece.cells.is_empty(): return results
+	var w: int = piece.width; var h: int = piece.height; var seen_pairs: Dictionary = {}
 	for vx in range(1, w):
 		var vp: Array[Vector2i] = []
-		for vy in range(h + 1):
-			vp.append(Vector2i(vx, vy))
-		_try_record_split(piece, vp, seen_pairs, results)
-
+		for vy in range(h + 1): vp.append(Vector2i(vx, vy))
+		_try_record_split(piece, vp, seen_pairs, results, constraints)
 	for vy in range(1, h):
 		var hp: Array[Vector2i] = []
-		for vx in range(w + 1):
-			hp.append(Vector2i(vx, vy))
-		_try_record_split(piece, hp, seen_pairs, results)
-
+		for vx in range(w + 1): hp.append(Vector2i(vx, vy))
+		_try_record_split(piece, hp, seen_pairs, results, constraints)
 	for vx in range(1, w):
 		for vy in range(1, h):
 			for dx in [-1, 1]:
 				for dy in [-1, 1]:
-					_try_record_split(piece, SlashBfsHelper.build_l_path(vx, vy, dx, dy, w, h), seen_pairs, results)
+					_try_record_split(piece, SlashBfsHelper.build_l_path(vx, vy, dx, dy, w, h), seen_pairs, results, constraints)
 	return results
 
 
-static func _try_record_split(piece: BlockPiece, cut_path: Array[Vector2i], seen: Dictionary, out: Array[Dictionary]) -> void:
-	var res: Dictionary = evaluate_path(piece, cut_path)
-	if not bool(res["valid"]):
-		return
+static func _try_record_split(piece: BlockPiece, cut_path: Array[Vector2i], seen: Dictionary, out: Array[Dictionary], constraints: CutConstraints = null) -> void:
+	var res: Dictionary = evaluate_path(piece, cut_path, constraints)
+	if not bool(res["valid"]): return
 	var key: String = SlashBfsHelper.canonical_pair_key(res["piece_a"], res["piece_b"])
-	if seen.has(key):
-		return
-	seen[key] = true
-	res["path"] = cut_path
-	out.append(res)
+	if seen.has(key): return
+	seen[key] = true; res["path"] = cut_path; out.append(res)
 
 
 static func _all_on_same_border(pts: Array[Vector2i], w: int, h: int) -> bool:

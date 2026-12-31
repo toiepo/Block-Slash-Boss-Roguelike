@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/ui/hud-view.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/ui/result-popup.gd" id="6_res"]
 [ext_resource type="Script" path="res://scripts/audio/procedural-sfx.gd" id="7_sfx"]
+[ext_resource type="Script" path="res://scripts/ui/relic-bar-view.gd" id="8_rbar"]
+[ext_resource type="Script" path="res://scripts/ui/relic-draft-popup.gd" id="9_rdraft"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -37,25 +39,25 @@ offset_right = -16.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TopHud" type="PanelContainer" parent="MainLayout"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.2
+size_flags_stretch_ratio = 0.22
 script = ExtResource("5_hud")
 
 [node name="HudMargin" type="MarginContainer" parent="MainLayout/TopHud"]
 layout_mode = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 8
+theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_bottom = 6
 
 [node name="HudVBox" type="VBoxContainer" parent="MainLayout/TopHud/HudMargin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="BossRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 layout_mode = 2
@@ -65,36 +67,36 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Stone Golem  600 / 600"
+theme_override_font_sizes/font_size = 20
+text = "T1/3 • Stone Golem  550/550"
 
 [node name="MuteButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 38)
+custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "🔊"
 
 [node name="RestartButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/BossRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 38)
+custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "↻"
 
 [node name="BossIntentLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.78, 0.25, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "Đập 15 DMG + 2 Đá trong 3 lượt"
 
 [node name="BossHpBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
-max_value = 600.0
-value = 600.0
+max_value = 550.0
+value = 550.0
 show_percentage = false
 
 [node name="PlayerRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
@@ -104,28 +106,33 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-text = "HP  100 / 100"
+theme_override_font_sizes/font_size = 19
+text = "HP 100/100"
 
 [node name="ComboLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.25, 0.9, 0.82, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "COMBO -"
 
 [node name="PlayerHpBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 value = 100.0
 show_percentage = false
+
+[node name="RelicBarView" type="VBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("8_rbar")
 
 [node name="StatusLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 0.95, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "Vuốt cắt khối thành 2 mảnh"
 horizontal_alignment = 1
 
@@ -133,7 +140,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.48
+size_flags_stretch_ratio = 0.46
 script = ExtResource("2_board")
 
 [node name="CuttingBoardView" type="Control" parent="MainLayout"]
@@ -143,6 +150,22 @@ size_flags_vertical = 3
 size_flags_stretch_ratio = 0.32
 script = ExtResource("3_cut")
 
+[node name="SacrificeButton" type="Button" parent="MainLayout/CuttingBoardView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -124.0
+offset_top = 8.0
+offset_right = -70.0
+offset_bottom = 58.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 24
+disabled = true
+text = "🗑"
+
 [node name="UndoCutButton" type="Button" parent="MainLayout/CuttingBoardView"]
 unique_name_in_owner = true
 visible = false
@@ -150,12 +173,12 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -64.0
+offset_left = -62.0
 offset_top = 8.0
 offset_right = -8.0
-offset_bottom = 60.0
+offset_bottom = 58.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 disabled = true
 text = "↩"
 
@@ -169,6 +192,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_drag")
+
+[node name="RelicDraftPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("9_rdraft")
 
 [node name="ResultPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -191,7 +225,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="ResultPopup/CenterBox"]
-custom_minimum_size = Vector2(460, 320)
+custom_minimum_size = Vector2(500, 380)
 layout_mode = 2
 
 [node name="CardMargin" type="MarginContainer" parent="ResultPopup/CenterBox/Card"]
@@ -203,22 +237,23 @@ theme_override_constants/margin_bottom = 24
 
 [node name="CardVBox" type="VBoxContainer" parent="ResultPopup/CenterBox/Card/CardMargin"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="ResultTitleLabel" type="Label" parent="ResultPopup/CenterBox/Card/CardMargin/CardVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 44
-text = "VICTORY!"
+theme_override_font_sizes/font_size = 42
+text = "RUN VICTORY!"
 horizontal_alignment = 1
 
 [node name="ResultStatsLabel" type="Label" parent="ResultPopup/CenterBox/Card/CardMargin/CardVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Số lượt: 1\nTổng sát thương: 0\nCombo cao nhất: x0"
+theme_override_font_sizes/font_size = 22
+text = "Tầng: 3/3"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="PlayAgainButton" type="Button" parent="ResultPopup/CenterBox/Card/CardMargin/CardVBox"]
 unique_name_in_owner = true

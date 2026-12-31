@@ -1,7 +1,7 @@
 class_name HudView
 extends PanelContainer
 
-## Top HUD displaying Boss HP/Intent, Player HP with hit flash, Combo, Mute, and Restart controls.
+## Top HUD displaying Floor, Boss HP/Intent, Player HP/Shield, Combo, Relics, Mute, and Restart.
 
 signal mute_toggled(muted: bool)
 signal restart_requested()
@@ -13,6 +13,7 @@ signal restart_requested()
 @onready var combo_label: Label = %ComboLabel
 @onready var player_hp_bar: ProgressBar = %PlayerHpBar
 @onready var status_label: Label = %StatusLabel
+@onready var relic_bar: RelicBarView = %RelicBarView
 @onready var mute_button: Button = %MuteButton
 @onready var restart_button: Button = %RestartButton
 
@@ -47,23 +48,23 @@ func update_state(controller: GameController) -> void:
 	_boss_hp_tween = create_tween()
 	_boss_hp_tween.tween_property(boss_hp_bar, "value", float(b.hp), 0.18)
 
-	boss_hp_label.text = "%s  %d / %d" % [b.boss_name, b.hp, b.max_hp]
+	boss_hp_label.text = "T%d/%d • %s  %d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, b.boss_name, b.hp, b.max_hp]
 	boss_intent_label.text = b.get_intent_text()
-	if b.turns_left == 1:
-		boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32))
-	else:
-		boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+	var urgent: bool = b.turns_left == 1
+	boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32) if urgent else Color(1.0, 0.78, 0.25))
 
 	player_hp_bar.max_value = GameController.MAX_PLAYER_HP
 	player_hp_bar.value = controller.player_hp
-	player_hp_label.text = "HP  %d / %d" % [controller.player_hp, GameController.MAX_PLAYER_HP]
+	var sh_txt := "  🛡 %d" % controller.player_shield if controller.player_shield > 0 else ""
+	player_hp_label.text = "HP %d/%d%s" % [controller.player_hp, GameController.MAX_PLAYER_HP, sh_txt]
 	combo_label.text = "COMBO x%d" % controller.combo_streak if controller.combo_streak > 0 else "COMBO -"
+	if relic_bar != null:
+		relic_bar.set_owned_relics(controller.relic_manager.owned_ids)
 
 
 func play_player_hit_feedback() -> void:
 	modulate = Color(1.0, 0.55, 0.55)
-	var ft: Tween = create_tween()
-	ft.tween_property(self, "modulate", Color.WHITE, 0.25)
+	create_tween().tween_property(self, "modulate", Color.WHITE, 0.25)
 	if _shake_tween != null and _shake_tween.is_valid():
 		_shake_tween.kill()
 		position.x = _base_pos_x

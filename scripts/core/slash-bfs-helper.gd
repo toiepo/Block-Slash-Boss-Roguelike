@@ -44,13 +44,17 @@ static func split_by_walls(root_piece: BlockPiece, walls: Dictionary) -> Diction
 		var pos := Vector2i(int(entry["x"]), int(entry["y"]))
 		cell_map[pos] = entry["data"]
 
+	var adj_map: Dictionary = {}
 	var cut_adj_count: int = 0
 	for pos_key in cell_map.keys():
 		var pos: Vector2i = pos_key
+		var touches: bool = false
 		for d in DIRS:
 			if walls.has(edge_key(pos, pos + d)):
+				touches = true
 				cut_adj_count += 1
 				break
+		adj_map[pos] = touches
 
 	var visited: Dictionary = {}
 	var groups: Array = []
@@ -66,7 +70,9 @@ static func split_by_walls(root_piece: BlockPiece, walls: Dictionary) -> Diction
 		while head < queue.size():
 			var cur: Vector2i = queue[head]
 			head += 1
-			group.append({"x": cur.x, "y": cur.y, "data": cell_map[cur]})
+			var c_clone: CellData = cell_map[cur].clone()
+			c_clone.cut_adjacent = bool(adj_map.get(cur, false))
+			group.append({"x": cur.x, "y": cur.y, "data": c_clone})
 			for d in DIRS:
 				var nxt: Vector2i = cur + d
 				if not cell_map.has(nxt) or visited.has(nxt):

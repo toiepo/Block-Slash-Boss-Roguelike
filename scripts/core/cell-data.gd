@@ -9,27 +9,31 @@ enum Type {
 	SWORD = 2,
 	DOUBLE = 3,
 	GARBAGE = 4,
+	SHIELD = 5,
+	HEAL = 6,
 }
 
 var type: int = Type.EMPTY
+var is_steel: bool = false
+var cut_adjacent: bool = false
 
 
-func _init(cell_type: int = Type.EMPTY) -> void:
+func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = false) -> void:
 	type = cell_type if _is_valid_type(cell_type) else Type.EMPTY
+	is_steel = steel
+	cut_adjacent = cut_adj
 
 
 static func _is_valid_type(cell_type: int) -> bool:
-	return cell_type >= Type.EMPTY and cell_type <= Type.GARBAGE
+	return cell_type >= Type.EMPTY and cell_type <= Type.HEAL
 
 
 static func base_dmg_for(cell_type: int) -> int:
 	match cell_type:
-		Type.NORMAL:
+		Type.NORMAL, Type.DOUBLE, Type.SHIELD, Type.HEAL:
 			return 5
 		Type.SWORD:
 			return 15
-		Type.DOUBLE:
-			return 5
 		Type.GARBAGE:
 			return 0
 		_:
@@ -46,6 +50,14 @@ func is_empty() -> bool:
 
 func is_double() -> bool:
 	return type == Type.DOUBLE
+
+
+func is_shield() -> bool:
+	return type == Type.SHIELD
+
+
+func is_heal() -> bool:
+	return type == Type.HEAL
 
 
 static func empty() -> CellData:
@@ -68,16 +80,24 @@ static func garbage() -> CellData:
 	return CellData.new(Type.GARBAGE)
 
 
+static func shield() -> CellData:
+	return CellData.new(Type.SHIELD)
+
+
+static func heal() -> CellData:
+	return CellData.new(Type.HEAL)
+
+
 static func create(cell_type: int) -> CellData:
 	return CellData.new(cell_type)
 
 
 func clone() -> CellData:
-	return CellData.new(type)
+	return CellData.new(type, is_steel, cut_adjacent)
 
 
 func to_dict() -> Dictionary:
-	return {"type": type}
+	return {"type": type, "is_steel": is_steel, "cut_adjacent": cut_adjacent}
 
 
 static func from_dict(d: Dictionary) -> CellData:
@@ -87,4 +107,8 @@ static func from_dict(d: Dictionary) -> CellData:
 	if typeof(raw_type) != TYPE_INT and typeof(raw_type) != TYPE_FLOAT:
 		return CellData.empty()
 	var parsed: int = int(raw_type)
-	return CellData.new(parsed if _is_valid_type(parsed) else Type.EMPTY)
+	return CellData.new(
+		parsed if _is_valid_type(parsed) else Type.EMPTY,
+		bool(d.get("is_steel", false)),
+		bool(d.get("cut_adjacent", false))
+	)

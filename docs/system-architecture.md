@@ -1,6 +1,6 @@
 # Block Slash — Kiến trúc Hệ thống & Thuật toán
 
-Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (MVP v0.1)**.
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.2a — Core Roguelike Run)**.
 
 ---
 
@@ -60,12 +60,26 @@ Block_Slash_Boss_Roguelike/
 │   │   └── game-screen.gd            # Lớp kết nối mỏng giữa GameController và các View/SFX
 │   └── audio/
 │       └── procedural-sfx.gd         # Tổng hợp SFX bằng AudioStreamGenerator (tự tắt khi headless)
-└── tests/                            # 4 bộ unit test headless (loại trừ khỏi APK)
+├── tests/                            # 5 bộ unit test headless (loại trừ khỏi APK)
     ├── run-core-tests.gd             # Phase 1: 117 assertions
     ├── run-phase2-tests.gd           # Phase 2: 242 assertions + benchmark
     ├── run-phase3-tests.gd           # Phase 3: 28 assertions
-    └── run-phase4-tests.gd           # Phase 4: 35 assertions
+    ├── run-phase4-tests.gd           # Phase 4: 35 assertions
+    ├── run-v02a-tests.gd             # v0.2a: 54 assertions (3-floor run, Shield/Heal, constraints, save v2)
+    └── test-v02a-relics.gd           # Kiểm thử toàn bộ 14 Cổ vật
 ```
+
+### Bổ sung mới trong v0.2a
+* **Core (`scripts/core/`):**
+  * `cut-constraints.gd` (95 dòng) — ràng buộc `locked_axis` (`NONE`/`HORIZONTAL`/`VERTICAL`) và `steel_cells` đồng bộ vào `GridSeamSlasher`, `DeadlockSolver` và `RunSpawner`.
+  * `boss-database.gd` (41 dòng) — chuỗi 3 tầng Boss: `Stone Golem` (`550 HP`, +2 Đá), `Frost Warden` (`850 HP`, khóa cắt luân phiên), `Ironclad` (`1200 HP`, `1–2` ô Thép/khối).
+  * `relic-database.gd` (39 dòng) + `relic-manager.gd` (129 dòng) — kho 14 Cổ vật gắn cơ chế cắt, tính `relic_modifiers`, bốc 1-trong-3 không trùng, cờ `sacrifice_shard` 1 lần/tầng.
+  * `run-serializer.gd` (84 dòng) + `run-spawner.gd` (49 dòng) — tách trách nhiệm Save v2 (lưu cả `pending_draft_options`) và Smart Spawner nhận `CutConstraints` khỏi `game-controller.gd` (184 dòng).
+* **UI (`scripts/ui/`):**
+  * `cutting-board-painter.gd` (78 dòng) — tách phần vẽ `_draw()` (`steel_cells`, live split, lock banner) khỏi `cutting-board-view.gd` (139 dòng).
+  * `relic-bar-view.gd` (63 dòng) — dãy icon Cổ vật trên Top HUD kèm tooltip 1 dòng khi chạm.
+  * `relic-draft-popup.gd` (104 dòng) — màn hình chọn 1 trong 3 Cổ vật (`0.5s` anti-misclick cooldown).
+  * Cập nhật `cell-draw-helper.gd` (`SHIELD`, `HEAL`, `is_steel`, `cut_adjacent`), `hud-view.gd` (`T1/3`, `🛡`), `result-popup.gd` (`RUN VICTORY!` + danh sách Cổ vật).
 
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|
@@ -221,13 +235,14 @@ stateDiagram-v2
 
 ## 5. Kiểm thử Headless & Export APK
 
-### Chạy toàn bộ 4 bộ test (tổng **422 assertions, 0 failed**)
+### Chạy toàn bộ 5 bộ test (tổng **476 assertions, 0 failed**)
 ```powershell
 $godot = (Get-Command Godot_v4.8-stable_win64_console.exe).Source
 & $godot --headless --path . --script tests/run-core-tests.gd    # 117 passed
 & $godot --headless --path . --script tests/run-phase2-tests.gd  # 242 passed + benchmark
 & $godot --headless --path . --script tests/run-phase3-tests.gd  # 28 passed
 & $godot --headless --path . --script tests/run-phase4-tests.gd  # 35 passed
+& $godot --headless --path . --script tests/run-v02a-tests.gd    # 54 passed
 ```
 
 ### Chạy game & Export Android APK

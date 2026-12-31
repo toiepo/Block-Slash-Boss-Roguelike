@@ -33,18 +33,18 @@ static func can_finish_turn(board_state_after_first: BoardState, remaining_piece
 	return can_place_single(board_state_after_first.board, remaining_piece)
 
 
-static func is_true_deadlock(board_state: BoardState, root_piece: BlockPiece) -> bool:
-	return not bool(evaluate_spawn_quality(board_state, root_piece)["playable"])
+static func is_true_deadlock(board_state: BoardState, root_piece: BlockPiece, constraints: CutConstraints = null) -> bool:
+	return not bool(evaluate_spawn_quality(board_state, root_piece, constraints)["playable"])
 
 
-static func evaluate_spawn_quality(board_state: BoardState, root_piece: BlockPiece) -> Dictionary:
+static func evaluate_spawn_quality(board_state: BoardState, root_piece: BlockPiece, constraints: CutConstraints = null) -> Dictionary:
 	if board_state == null or root_piece == null or root_piece.cells.is_empty():
 		return {"playable": false, "comfortable": false, "playable_count": 0, "straight_count": 0}
 	var playable_count: int = 0
 	var straight_count: int = 0
 	if can_place_single(board_state.board, root_piece):
 		playable_count += 1
-	var splits: Array[Dictionary] = GridSeamSlasher.enumerate_valid_splits(root_piece)
+	var splits: Array[Dictionary] = GridSeamSlasher.enumerate_valid_splits(root_piece, constraints)
 	for split in splits:
 		if not can_place_pair(board_state.board, split["piece_a"], split["piece_b"]):
 			continue

@@ -56,10 +56,10 @@ func _test_boss_normal_attack_3_turns() -> void:
 	var gc := _make_gc(21)
 	gc.board_state.clear_all()
 	var attacked := {"count": 0, "dmg": 0, "garbage": 0}
-	gc.boss_attacked.connect(func(dmg: int, cells: Array[Vector2i]) -> void:
+	gc.boss_attacked.connect(func(dmg: int, cells: Array[Vector2i], _lock: int) -> void:
 		attacked["count"] += 1; attacked["dmg"] = dmg; attacked["garbage"] = cells.size()
 	)
-	_assert_eq(gc.boss.max_hp, 600, "Stone Golem max_hp == 600")
+	_assert_eq(gc.boss.max_hp, 550, "Stone Golem max_hp == 550")
 	_assert_true(gc.boss.get_intent_text().contains("15 DMG"), "intent shows 15 DMG")
 	for _t in range(3):
 		gc.begin_turn(_make_rect(1, 1), false)
@@ -97,7 +97,8 @@ func _test_victory_priority_over_mid_turn_stuck() -> void:
 		for x in range(8):
 			if (x + y) % 2 == 0:
 				gc.board_state.set_cell(x, y, CellData.normal())
-	gc.boss.hp = 10  # One line clear kills Stone Golem
+	gc.floor_index = BossDatabase.FLOOR_COUNT - 1
+	gc.boss.hp = 10  # One line clear kills final Boss (Ironclad)
 	var flags := {"mid_stuck": false, "victory": false}
 	gc.mid_turn_stuck_triggered.connect(func(_r: BlockPiece) -> void: flags["mid_stuck"] = true)
 	gc.match_ended.connect(func(v: bool, _s: Dictionary) -> void: flags["victory"] = v)
@@ -154,8 +155,8 @@ func _test_autosave_round_trip_and_corruption() -> void:
 	_assert_true(restored.placed_a and not restored.placed_b, "Piece 2 remains unplaced")
 	var f := FileAccess.open(TMP_SAVE, FileAccess.WRITE); f.store_string("{not valid json!!!"); f.flush()
 	_assert_true(not restored.try_resume_run(), "corrupt JSON safely ignored")
-	var f2 := FileAccess.open(TMP_SAVE, FileAccess.WRITE); f2.store_string(JSON.stringify({"save_version": 999})); f2.flush()
-	_assert_true(not restored.try_resume_run(), "mismatched save_version safely ignored")
+	var f2 := FileAccess.open(TMP_SAVE, FileAccess.WRITE); f2.store_string(JSON.stringify({"save_version": 1})); f2.flush()
+	_assert_true(not restored.try_resume_run(), "v1 save_version safely ignored")
 
 
 func _test_result_popup_cooldown() -> void:

@@ -1,20 +1,23 @@
 class_name SaveManager
 extends RefCounted
 
-## Local JSON mid-level auto-save and settings persistence with strict version validation.
+## Local JSON mid-level auto-save (v2) and settings persistence with strict version validation.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 const DEFAULT_SAVE_PATH: String = "user://block_slash_autosave.json"
 const DEFAULT_SETTINGS_PATH: String = "user://block_slash_settings.json"
 const REQUIRED_KEYS: Array[String] = [
 	"save_version",
+	"floor_index",
 	"board",
 	"boss",
 	"player_hp",
+	"player_shield",
 	"combo_streak",
 	"turn_count",
 	"phase",
 	"root_piece",
+	"relics",
 ]
 
 var save_path: String = DEFAULT_SAVE_PATH
@@ -33,11 +36,10 @@ func has_save() -> bool:
 func save_state(payload: Dictionary) -> bool:
 	var data: Dictionary = payload.duplicate(true)
 	data["save_version"] = SAVE_VERSION
-	var json_str: String = JSON.stringify(data)
 	var file: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(json_str)
+	file.store_string(JSON.stringify(data))
 	file.flush()
 	return true
 
@@ -48,9 +50,8 @@ func load_state() -> Dictionary:
 	var file: FileAccess = FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		return {}
-	var raw_text: String = file.get_as_text()
 	var json := JSON.new()
-	if json.parse(raw_text) != OK or not (json.data is Dictionary):
+	if json.parse(file.get_as_text()) != OK or not (json.data is Dictionary):
 		return {}
 	var data: Dictionary = json.data
 	if int(data.get("save_version", -1)) != SAVE_VERSION:
@@ -58,7 +59,7 @@ func load_state() -> Dictionary:
 	for key in REQUIRED_KEYS:
 		if not data.has(key):
 			return {}
-	if not (data["board"] is Dictionary) or not (data["boss"] is Dictionary) or not (data["root_piece"] is Dictionary):
+	if not (data["board"] is Dictionary) or not (data["boss"] is Dictionary) or not (data["relics"] is Dictionary):
 		return {}
 	return data
 
@@ -83,7 +84,7 @@ func load_muted() -> bool:
 	var file: FileAccess = FileAccess.open(settings_path, FileAccess.READ)
 	if file == null:
 		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if parsed is Dictionary:
-		return bool(parsed.get("muted", false))
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
+		return bool(json.data.get("muted", false))
 	return false

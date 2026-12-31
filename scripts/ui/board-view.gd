@@ -58,34 +58,30 @@ func screen_to_grid_origin(piece_center_global: Vector2, piece: BlockPiece) -> V
 	return Vector2i(ox, oy)
 
 
-func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int, slash_context: Dictionary) -> bool:
+func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int, slash_context: Dictionary, relic_manager: RelicManager = null) -> bool:
 	if board_state == null or piece == null:
 		clear_hover_preview()
 		return false
-	var key: String = "%d:%d:%d:%d:%s" % [
-		piece.get_instance_id(), gx, gy, combo_streak, str(slash_context.get("was_uncut", false))
+	var r_sig: String = ",".join(relic_manager.owned_ids) if relic_manager != null else ""
+	var key: String = "%d:%d:%d:%d:%s:%s" % [
+		piece.get_instance_id(), gx, gy, combo_streak, str(slash_context.get("was_uncut", false)), r_sig
 	]
 	if key == _last_cache_key:
 		return _preview_valid
 
 	_last_cache_key = key
 	_cache_eval_count += 1
-	_preview_piece = piece
-	_preview_gx = gx
-	_preview_gy = gy
+	_preview_piece = piece; _preview_gx = gx; _preview_gy = gy
 	_preview_valid = board_state.can_place(piece, gx, gy)
-	_preview_rows.clear()
-	_preview_cols.clear()
-	_preview_dmg = 0
+	_preview_rows.clear(); _preview_cols.clear(); _preview_dmg = 0
 
 	if _preview_valid:
 		var pv: Dictionary = board_state.preview_clear(piece, gx, gy)
-		_preview_rows.assign(pv["rows"])
-		_preview_cols.assign(pv["cols"])
+		_preview_rows.assign(pv["rows"]); _preview_cols.assign(pv["cols"])
 		var cc: int = int(pv["clear_count"])
 		if cc > 0:
-			var next_combo: int = combo_streak + 1
-			var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, next_combo, slash_context)
+			var mods: Dictionary = relic_manager.build_damage_modifiers(cc, slash_context) if relic_manager != null else {}
+			var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, combo_streak + 1, slash_context, mods)
 			_preview_dmg = int(dmg_info["final_dmg"])
 	queue_redraw()
 	return _preview_valid

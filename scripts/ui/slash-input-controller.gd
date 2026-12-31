@@ -18,7 +18,7 @@ func reset() -> void:
 	last_eval = {}
 
 
-func begin_drag(local_pos: Vector2, root_piece: BlockPiece, grid_origin: Vector2, cell_px: float) -> bool:
+func begin_drag(local_pos: Vector2, root_piece: BlockPiece, grid_origin: Vector2, cell_px: float, constraints: CutConstraints = null) -> bool:
 	reset()
 	if root_piece == null or cell_px <= 1.0:
 		return false
@@ -27,7 +27,7 @@ func begin_drag(local_pos: Vector2, root_piece: BlockPiece, grid_origin: Vector2
 	var start_v: Vector2i = _find_nearest_border_vertex(local_pos, grid_origin, cell_px, w, h)
 	if start_v.x < 0:
 		return false
-	if slasher.start_cut(root_piece, start_v):
+	if slasher.start_cut(root_piece, start_v, constraints):
 		active = true
 		last_eval = slasher.evaluate_current()
 		return true

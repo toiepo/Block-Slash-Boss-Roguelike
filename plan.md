@@ -153,10 +153,12 @@ Mục tiêu của v0.1 là kiểm chứng cảm giác tay (Core Feel) của vòn
 * [x] Bộ kiểm tra Soft-Stuck (nháy Undo Cut), Mid-turn Stuck và True Deadlock (Boss đập trừ `20 HP` + dọn vùng `3x3`).
 * [x] Local Auto-save sau mỗi bước quan trọng (`user://block_slash_autosave.json`).
 
-### Out-of-Scope (Để lại giai đoạn v0.2+)
+### Lộ trình v0.2 (Xem chi tiết tại `plans/261231-2242-block-slash-v02/plan.md`)
 
-* [ ] Cân bằng bộ số liệu chuyên sâu cho nhiều tầng Boss.
-* [ ] Kho 30+ Cổ vật (Relics), cửa hàng, hệ thống mở khóa tiến trình.
-* [ ] Đa dạng kỹ năng Boss (khóa đường cắt dọc, ô Thép không thể cắt).
-* [ ] Thuật toán tự sinh khối lớn nâng cao.
-* [ ] Nâng cấp Art, hiệu ứng hạt cầu kỳ, âm thanh đầy đủ, Cloud Save, IAP / Remove Ads.
+* **v0.2a — Core Roguelike Run (Đang triển khai):**
+  * Ô `SHIELD` (`+8` giáp) & `HEAL` (`+6 HP`, HP giữ xuyên tầng), cờ `is_steel` & `cut_adjacent`.
+  * `CutConstraints` (`locked_axis`, `steel_cells`) đồng bộ `GridSeamSlasher`, `DeadlockSolver` & Smart Block Spawner.
+  * Chuỗi 3 tầng Boss: `Stone Golem` (`550 HP`) → `Frost Warden` (`850 HP`, khóa 1 trục cắt) → `Ironclad` (`1200 HP`, ô Thép).
+  * Kho 14 Cổ vật + màn hình chọn 1 trong 3 Cổ vật (`0.5s` cooldown) + Auto-save v2 (lưu cả trạng thái Draft).
+* **v0.2b — Mobile Feel & Visual Polish (Kế tiếp):**
+  * Theme/Font riêng, `GPUParticles2D`, 2D Shader, animation Boss, số sát thương bay, Haptics, Safe Area & icon app riêng.
