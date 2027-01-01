@@ -36,12 +36,16 @@ func _ready() -> void:
 	tutorial_overlay.tutorial_finished.connect(_on_tutorial_finished)
 
 	if _is_endless:
+		var ml: Control = $MainLayout; ml.offset_left = 0.0; ml.offset_top = 8.0; ml.offset_right = 0.0; ml.offset_bottom = 0.0
+		undo_cut_button.offset_left = -98.0; undo_cut_button.offset_right = -20.0; undo_cut_button.offset_top = 34.0; undo_cut_button.offset_bottom = 80.0
 		hud_view.visible = false; hud_view.set_player_hud_visible(false); endless_hud_view.visible = true; sacrifice_button.visible = false
+		endless_hud_view.size_flags_vertical = Control.SIZE_FILL; endless_hud_view.custom_minimum_size = Vector2(0, 198)
+		board_view.size_flags_stretch_ratio = 0.64; cutting_board.size_flags_stretch_ratio = 0.36
 		ambient_backdrop.visible = false; endless_backdrop.visible = true
 		endless_hud_view.mute_toggled.connect(_on_mute_toggled); endless_hud_view.restart_requested.connect(_on_restart_requested)
-		endless_hud_view.menu_requested.connect(_on_menu_requested); endless_hud_view.settings_requested.connect(func() -> void: settings_popup.open_settings(controller.save_manager))
+		endless_hud_view.menu_requested.connect(_on_menu_requested); endless_hud_view.settings_requested.connect(func() -> void: settings_popup.open_settings(controller.save_manager, true))
 		settings_popup.sfx_toggled.connect(_on_mute_toggled); settings_popup.haptics_toggled.connect(func(on: bool) -> void: haptics.set_enabled(on))
-		settings_popup.endless_skin_changed.connect(func(sid: String) -> void: _endless_bridge.apply_skin(sid))
+		settings_popup.endless_skin_changed.connect(func(sid: String) -> void: _endless_bridge.apply_skin(sid)); settings_popup.restart_requested.connect(_on_restart_requested)
 		_endless_bridge = EndlessScreenBridge.new()
 		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager, undo_cut_button, forfeit_cut_button, endless_backdrop)
 		_endless_bridge.start(fresh); return
@@ -156,12 +160,11 @@ func _on_damage_dealt(dmg: int, bd: Dictionary, rows: Array[int], cols: Array[in
 	sfx.play_line_clear(controller.combo_streak); haptics.vibrate_line_clear(rows.size() + cols.size(), controller.combo_streak)
 	board_view.flash_cleared_lines(rows, cols); hud_view.play_boss_hit_feedback()
 	var pal: Dictionary = ThemePalette.get_palette(controller.floor_index)
-	fx_controller.spawn_line_clear_burst(board_view.get_clear_center_global(rows, cols), pal["spark"]); fx_controller.spawn_boss_hit_sparks(hud_view.get_boss_bar_center_global(), pal["accent"])
-	fx_controller.spawn_floating_damage(board_view.get_clear_center_global(rows, cols), hud_view.get_boss_bar_center_global(), dmg, pal["spark"])
+	var fp: Vector2 = board_view.get_clear_center_global(rows, cols); var tp: Vector2 = hud_view.get_boss_bar_center_global()
+	fx_controller.spawn_line_clear_burst(fp, pal["spark"]); fx_controller.spawn_boss_hit_sparks(tp, pal["accent"]); fx_controller.spawn_floating_damage(fp, tp, dmg, pal["spark"])
 	for b_pos in bd.get("bomb_origins", []): sfx.play_bomb_blast(); fx_controller.spawn_bomb_blast(board_view.get_cell_center_global(b_pos))
-	if int(bd.get("freeze_delay", 0)) > 0: sfx.play_freeze_chime(); fx_controller.spawn_freeze_burst(hud_view.get_boss_bar_center_global())
+	if int(bd.get("freeze_delay", 0)) > 0: sfx.play_freeze_chime(); fx_controller.spawn_freeze_burst(tp)
 	hud_view.set_status("+%d DMG!" % dmg)
-
 func _on_boss_attacked(dmg: int, garbage_cells: Array[Vector2i], locked_axis: int) -> void:
 	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
 	hud_view.set_status("Boss -%d HP & khóa cắt %s!" % [dmg, "dọc" if locked_axis == CutConstraints.AxisLock.VERTICAL else "ngang"] if locked_axis != CutConstraints.AxisLock.NONE else "Boss -%d HP (+%d đá rác)!" % [dmg, garbage_cells.size()])
@@ -186,14 +189,11 @@ func _on_match_ended(victory: bool, stats: Dictionary) -> void:
 	if victory: sfx.play_victory()
 	else: sfx.play_defeat()
 	result_popup.show_result(victory, stats, ResultPopup.DEFAULT_COOLDOWN_SEC)
-
 func _on_tutorial_finished() -> void: controller.save_manager.save_tutorial_completed(true)
 func _on_mute_toggled(muted: bool) -> void: sfx.set_muted(muted); controller.save_manager.save_muted(muted)
-func _on_menu_requested() -> void:
-	if is_inside_tree(): get_tree().change_scene_to_file(MENU_SCENE_PATH)
+func _on_menu_requested() -> void: if is_inside_tree(): get_tree().change_scene_to_file(MENU_SCENE_PATH)
 func _on_boss_info_requested() -> void: boss_info_popup.show_boss_info(controller, false)
 func _on_restart_requested() -> void:
 	if _is_endless and _endless_bridge != null: _endless_bridge.restart(); return
 	boss_info_popup.hide_popup(); relic_draft_popup.hide_popup(); intermission_popup.hide_popup(); result_popup.hide_popup()
-	_last_floor_themed = -1; _last_floor_intro_shown = -1; _last_turn_seen = 1
-	controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")
+	_last_floor_themed = -1; _last_floor_intro_shown = -1; _last_turn_seen = 1; controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")

@@ -8,7 +8,7 @@ static func draw_board(view: CuttingBoardView) -> void:
 	var pal: Dictionary = view.palette
 	var skin: String = view.endless_skin_id
 	if not skin.is_empty():
-		BlockSkinPainter.draw_cutting_tray(view, view.size, skin)
+		BottomSheetPainter.draw_sheet(view, view.size, skin)
 	else:
 		view.draw_rect(Rect2(Vector2.ZERO, view.size), pal["cut_bg"], true)
 		view.draw_rect(Rect2(Vector2.ZERO, view.size).grow(-1.0), pal["cut_border"], false, 2.2)
@@ -21,7 +21,8 @@ static func draw_board(view: CuttingBoardView) -> void:
 			var base_hint := "VUỐT ĐỂ CẮT" if not skin.is_empty() else ("VUỐT TỪ MÉP ĐỂ CẮT • KÉO KHỐI LÊN (x1.5)" if view.can_drag_whole else "VUỐT TỪ MÉP ĐỂ CẮT (THẲNG / CHỮ L)")
 			var hint := lock_txt if not lock_txt.is_empty() else base_hint
 			var hcol: Color = Color(1.0, 0.45, 0.35) if not lock_txt.is_empty() else pal["cut_hint_color"]
-			view.draw_string(font, Vector2(18.0, 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 128.0, 16, hcol)
+			if not skin.is_empty(): BottomSheetPainter.draw_crest_pill(view, view.size, hint, skin, hcol)
+			else: view.draw_string(font, Vector2(18.0, 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 128.0, 16, hcol)
 	elif view.mode == CuttingBoardView.Mode.SPLIT:
 		draw_split_mode(view, font)
 	if view._invalid_flash_alpha > 0.01:
@@ -34,6 +35,9 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 	var pal: Dictionary = view.palette
 	var skin: String = view.endless_skin_id
 	var valid_cut: bool = view._slash_input.active and view._slash_input.is_current_valid()
+	if not skin.is_empty():
+		var gc := origin + Vector2(view.root_piece.width, view.root_piece.height) * (cell_px * 0.5)
+		BottomSheetPainter.draw_radial_glow(view, gc, maxf(view.root_piece.width, view.root_piece.height) * cell_px * 0.85, skin)
 	if valid_cut:
 		var pa: BlockPiece = view._slash_input.last_eval["piece_a"]
 		var pb: BlockPiece = view._slash_input.last_eval["piece_b"]
@@ -43,18 +47,23 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 	else:
 		_draw_p(view, view.root_piece, origin, cell_px, skin)
 
-	var w: int = view.root_piece.width
-	var h: int = view.root_piece.height
-	var border_dot: Color = pal["seam_border_dot"]
-	var inner_dot: Color = pal["seam_inner_dot"]
-	for vy in range(h + 1):
-		for vx in range(w + 1):
-			var pt := origin + Vector2(vx, vy) * cell_px
-			if GridSeamSlasher.is_border_vertex(Vector2i(vx, vy), w, h):
-				view.draw_circle(pt, 6.2, Color(border_dot.r, border_dot.g, border_dot.b, 0.22))
-				view.draw_circle(pt, 4.0, border_dot)
-			else:
-				view.draw_circle(pt, 2.2, inner_dot)
+	if not skin.is_empty():
+		CutSeamDotsPainter.draw_idle_seams(view, view._cuttable_seams, origin, cell_px, skin)
+		if view._dots_fade > 0.01:
+			CutSeamDotsPainter.draw_dots(view, view._contour_dots, view._valid_paths, view._slash_input.get_path(), view._slash_input.active, origin, cell_px, skin, view._dots_fade, view.root_piece)
+	else:
+		var w: int = view.root_piece.width
+		var h: int = view.root_piece.height
+		var border_dot: Color = pal["seam_border_dot"]
+		var inner_dot: Color = pal["seam_inner_dot"]
+		for vy in range(h + 1):
+			for vx in range(w + 1):
+				var pt := origin + Vector2(vx, vy) * cell_px
+				if GridSeamSlasher.is_border_vertex(Vector2i(vx, vy), w, h):
+					view.draw_circle(pt, 6.2, Color(border_dot.r, border_dot.g, border_dot.b, 0.22))
+					view.draw_circle(pt, 4.0, border_dot)
+				else:
+					view.draw_circle(pt, 2.2, inner_dot)
 
 	if view.active_constraints != null and not view.active_constraints.steel_cells.is_empty():
 		draw_steel_locks(view, origin, cell_px)
@@ -87,10 +96,13 @@ static func draw_split_mode(view: CuttingBoardView, font: Font) -> void:
 		_draw_p(view, view.piece_a, view._slot_a_origin + Vector2(pop_shift, 0.0), view._slot_cell_px, skin)
 	if not view.placed_b and view.hidden_slot != 2 and view.piece_b != null:
 		_draw_p(view, view.piece_b, view._slot_b_origin - Vector2(pop_shift, 0.0), view._slot_cell_px, skin)
+	if not skin.is_empty() and view._dots_fade > 0.01 and view.root_piece != null:
+		CutSeamDotsPainter.draw_dots(view, view._contour_dots, view._valid_paths, [], false, view._whole_origin, view._whole_cell_px, skin, view._dots_fade, view.root_piece)
 	if font != null:
 		var msg := "CHỌN MẢNH ĐỂ VỨT BỎ (1 LẦN/TẦNG)" if view.discard_mode else ("CẢNH BÁO: KHÔNG ĐẶT ĐỦ 2 MẢNH!" if view.soft_stuck else "KÉO TỪNG MẢNH LÊN BÀN CỜ 8x8")
 		var col: Color = Color(1.0, 0.42, 0.36) if view.discard_mode else (Color(1.0, 0.76, 0.22) if view.soft_stuck else pal["cut_hint_color"])
-		view.draw_string(font, Vector2(18.0, 24.0), msg, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 134.0, 16, col)
+		if not skin.is_empty(): BottomSheetPainter.draw_crest_pill(view, view.size, msg, skin, col)
+		else: view.draw_string(font, Vector2(18.0, 24.0), msg, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 134.0, 16, col)
 
 
 static func _draw_p(view: CanvasItem, piece: BlockPiece, origin: Vector2, cell_px: float, skin: String) -> void:

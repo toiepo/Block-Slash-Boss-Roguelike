@@ -117,7 +117,8 @@ func flash_3x3_slam(origin: Vector2i) -> void:
 	create_tween().tween_method(func(v: float) -> void: _slam_alpha = v; queue_redraw(), 0.95, 0.0, 0.45)
 
 func _recompute_layout() -> void:
-	var side: float = maxf(64.0, minf(size.x - 16.0, size.y - 16.0))
+	var pad_x: float = 64.0 if (endless_mode and not endless_skin_id.is_empty()) else 16.0
+	var side: float = maxf(64.0, minf(size.x - pad_x, size.y - 16.0))
 	_cell_size = side / float(Bitboard64.BOARD_SIZE)
 	_grid_rect = Rect2(Vector2((size.x - side) * 0.5, (size.y - side) * 0.5), Vector2(side, side)); queue_redraw()
 

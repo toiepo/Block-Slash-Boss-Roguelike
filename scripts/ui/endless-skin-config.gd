@@ -30,10 +30,10 @@ const SKINS: Dictionary = {
 		"tile_a": Color("#183666"),
 		"tile_b": Color("#15315E"),
 		"clear_glow": Color("#FFE066"),
-		"cut_bg": Color("#A56938"),
-		"cut_bg_bot": Color("#7C4A22"),
-		"cut_border": Color("#2C3E57"),
-		"cut_slot_bg": Color("#5E3618B0"),
+		"cut_bg": Color("#0D2F6E"),
+		"cut_bg_bot": Color("#081F4D"),
+		"cut_border": Color("#5AA7FF"),
+		"cut_slot_bg": Color("#0B2659B0"),
 		"cut_hint_color": Color("#FFF6E0"),
 		"seam_border_dot": Color("#FFF3A6F2"),
 		"seam_inner_dot": Color("#FFF5DC4D"),
@@ -103,8 +103,8 @@ const SKINS: Dictionary = {
 		"hud_bg": Color("#181E26"),
 		"hud_border": Color("#C8A25A"),
 		"hud_accent": Color("#F59E0B"),
-		"hud_score_color": Color("#F7D47A"),
-		"hud_score_outline": Color("#3B2810"),
+		"hud_score_color": Color("#FFE184"),
+		"hud_score_outline": Color("#241506"),
 		"hud_btn_bg": Color("#232A34"),
 		"hud_btn_border": Color("#C8A25A"),
 		"hud_btn_text": Color("#F3DFA8"),
@@ -165,20 +165,26 @@ static func make_hud_style(skin_id: String) -> StyleBoxFlat:
 
 
 static func make_btn_style(skin_id: String) -> StyleBoxFlat:
-	var sk: Dictionary = get_skin(skin_id)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = sk["hud_btn_bg"]
-	sb.border_color = sk["hud_btn_border"]
+	var sk: Dictionary = get_skin(skin_id); var sb := StyleBoxFlat.new()
+	sb.bg_color = sk["hud_btn_bg"]; sb.border_color = sk["hud_btn_border"]
 	sb.set_corner_radius_all(10 if skin_id == "chunky_toy" else (4 if skin_id == "cyber_neon" else 6))
-	sb.set_border_width_all(2)
-	return sb
-
+	sb.set_border_width_all(2); return sb
 
 static func make_undo_style(skin_id: String) -> StyleBoxFlat:
-	var sk: Dictionary = get_skin(skin_id)
+	var sk: Dictionary = get_skin(skin_id); var sb := StyleBoxFlat.new()
+	sb.bg_color = sk["undo_bg"]; sb.border_color = sk["undo_border"]
+	sb.set_corner_radius_all(12 if skin_id == "chunky_toy" else (4 if skin_id == "cyber_neon" else 8))
+	sb.set_border_width_all(3 if skin_id == "chunky_toy" else 2); return sb
+
+static func make_undo_disabled_style(skin_id: String) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = sk["undo_bg"]
-	sb.border_color = sk["undo_border"]
-	sb.set_corner_radius_all(10 if skin_id == "chunky_toy" else (4 if skin_id == "cyber_neon" else 8))
-	sb.set_border_width_all(2 if skin_id != "chunky_toy" else 3)
+	if skin_id == "cyber_neon":
+		sb.bg_color = Color("#0A1629"); sb.border_color = Color("#22D3EE4D"); sb.set_corner_radius_all(4); sb.set_border_width_all(2)
+	elif skin_id == "dark_fantasy":
+		sb.bg_color = Color("#1D232B"); sb.border_color = Color("#C8A25A55"); sb.set_corner_radius_all(8); sb.set_border_width_all(2)
+	else:
+		sb.bg_color = Color("#13367A"); sb.border_color = Color("#5AA7FF66"); sb.set_corner_radius_all(12); sb.set_border_width_all(2)
 	return sb
+
+static func get_undo_disabled_text_color(skin_id: String) -> Color:
+	return Color("#7AA8C4") if skin_id == "cyber_neon" else (Color("#9E9889") if skin_id == "dark_fantasy" else Color("#9EB9E0"))

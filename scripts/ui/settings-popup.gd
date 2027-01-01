@@ -6,10 +6,12 @@ extends ColorRect
 signal sfx_toggled(muted: bool)
 signal haptics_toggled(enabled: bool)
 signal endless_skin_changed(skin_id: String)
+signal restart_requested()
 
 var _card: PanelContainer = null
 var _sfx_btn: Button = null
 var _hap_btn: Button = null
+var _restart_btn: Button = null
 var _skin_cards: Dictionary = {}
 var _skin_badges: Dictionary = {}
 var _save_mgr: SaveManager = null
@@ -80,6 +82,11 @@ func _build_ui() -> void:
 	for sid in EndlessSkinConfig.SKIN_IDS:
 		vbox.add_child(_build_skin_card(sid))
 
+	_restart_btn = Button.new(); _restart_btn.text = "↻  Chơi lại ván mới"
+	_restart_btn.custom_minimum_size = Vector2(0, 50); _restart_btn.add_theme_font_size_override("font_size", 18)
+	ThemePalette.apply_button_theme(_restart_btn, Color(0.24, 0.09, 0.11), Color(0.92, 0.34, 0.34), Color(1.0, 0.85, 0.85), 10, 2)
+	_restart_btn.visible = false; _restart_btn.pressed.connect(func() -> void: hide_popup(); restart_requested.emit())
+	vbox.add_child(_restart_btn)
 	var close_btn := Button.new(); close_btn.text = "Đóng"; close_btn.custom_minimum_size = Vector2(0, 52)
 	close_btn.add_theme_font_size_override("font_size", 19)
 	ThemePalette.apply_button_theme(close_btn, Color(0.14, 0.18, 0.26), Color(0.42, 0.56, 0.74), Color(0.96, 0.98, 1.0), 10, 2)
@@ -131,9 +138,10 @@ func _build_skin_card(skin_id: String) -> PanelContainer:
 	return card
 
 
-func open_settings(save_mgr: SaveManager) -> void:
+func open_settings(save_mgr: SaveManager, show_restart: bool = false) -> void:
 	_build_ui()
 	_save_mgr = save_mgr
+	if _restart_btn != null: _restart_btn.visible = show_restart
 	var s: Dictionary = save_mgr.load_settings() if save_mgr != null else {"muted": false, "haptics_enabled": true, "endless_skin": EndlessSkinConfig.DEFAULT_SKIN}
 	_muted = bool(s["muted"]); _haptics = bool(s["haptics_enabled"])
 	_active_skin = str(s.get("endless_skin", EndlessSkinConfig.DEFAULT_SKIN))

@@ -73,7 +73,9 @@ func apply_skin(skin_id: String) -> void:
 	if _drag != null: _drag.endless_skin_id = _skin_id; _drag.queue_redraw()
 	if _undo_btn != null:
 		_undo_btn.add_theme_stylebox_override("normal", EndlessSkinConfig.make_undo_style(_skin_id))
+		_undo_btn.add_theme_stylebox_override("disabled", EndlessSkinConfig.make_undo_disabled_style(_skin_id))
 		_undo_btn.add_theme_color_override("font_color", sk["undo_text"])
+		_undo_btn.add_theme_color_override("font_disabled_color", EndlessSkinConfig.get_undo_disabled_text_color(_skin_id))
 
 
 func restart() -> void:
@@ -98,9 +100,11 @@ func _sync_views() -> void:
 		_cutting.mode = CuttingBoardView.Mode.SPLIT
 		_cutting.set_soft_stuck(controller.soft_stuck); _cutting.queue_redraw()
 	if _undo_btn != null:
-		_undo_btn.visible = controller.can_undo_cut()
+		var can_u: bool = controller.can_undo_cut()
+		_undo_btn.visible = true
+		_undo_btn.disabled = not can_u
 		_undo_btn.text = "↩ %d" % controller.undo_charges
-		_undo_btn.modulate = Color(1.0, 0.85, 0.30) if (controller.soft_stuck or controller.bad_cut_pending) else Color.WHITE
+		_undo_btn.modulate = Color(1.0, 0.90, 0.36, 1.0) if (can_u and (controller.soft_stuck or controller.bad_cut_pending)) else Color.WHITE
 	if _forfeit_btn != null:
 		_forfeit_btn.visible = controller.phase == EndlessController.Phase.SLASHED and controller.bad_cut_pending
 		_forfeit_btn.text = "Bỏ qua"
