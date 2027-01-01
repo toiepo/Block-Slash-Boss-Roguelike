@@ -18,12 +18,14 @@ enum Type {
 var type: int = Type.EMPTY
 var is_steel: bool = false
 var cut_adjacent: bool = false
+var color_variant: int = 0
 
 
-func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = false) -> void:
+func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = false, variant: int = 0) -> void:
 	type = cell_type if _is_valid_type(cell_type) else Type.EMPTY
 	is_steel = steel
 	cut_adjacent = cut_adj
+	color_variant = maxi(0, variant)
 
 
 static func _is_valid_type(cell_type: int) -> bool:
@@ -113,11 +115,11 @@ static func create(cell_type: int) -> CellData:
 
 
 func clone() -> CellData:
-	return CellData.new(type, is_steel, cut_adjacent)
+	return CellData.new(type, is_steel, cut_adjacent, color_variant)
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "is_steel": is_steel, "cut_adjacent": cut_adjacent}
+	return {"type": type, "is_steel": is_steel, "cut_adjacent": cut_adjacent, "color_variant": color_variant}
 
 
 static func from_dict(d: Dictionary) -> CellData:
@@ -130,5 +132,6 @@ static func from_dict(d: Dictionary) -> CellData:
 	return CellData.new(
 		parsed if _is_valid_type(parsed) else Type.EMPTY,
 		bool(d.get("is_steel", false)),
-		bool(d.get("cut_adjacent", false))
+		bool(d.get("cut_adjacent", false)),
+		maxi(0, int(d.get("color_variant", 0)))
 	)

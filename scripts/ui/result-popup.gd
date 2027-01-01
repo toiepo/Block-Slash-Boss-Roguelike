@@ -46,6 +46,29 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 		relics_line,
 	]
 
+	_arm_cooldown(token, cooldown_sec)
+
+
+func show_endless_result(stats: Dictionary, cooldown_sec: float = DEFAULT_COOLDOWN_SEC) -> void:
+	_show_token += 1
+	var token: int = _show_token
+	visible = true
+	var is_new: bool = bool(stats.get("is_new_record", false))
+	title_label.text = "GAME OVER"
+	title_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.26) if is_new else Color(0.98, 0.36, 0.40))
+	var rec_tag: String = "  ★ KỶ LỤC MỚI!" if is_new else ""
+	stats_label.text = "Điểm: %s\nKỷ lục: %s%s\nSố lượt: %d\nCombo cao nhất: x%d\nAll Clear: %d" % [
+		EndlessScoreCalculator.format_score(int(stats.get("score", 0))),
+		EndlessScoreCalculator.format_score(int(stats.get("best_score", 0))),
+		rec_tag,
+		int(stats.get("turns", 1)),
+		int(stats.get("max_combo", 0)),
+		int(stats.get("all_clears", 0)),
+	]
+	_arm_cooldown(token, cooldown_sec)
+
+
+func _arm_cooldown(token: int, cooldown_sec: float) -> void:
 	play_again_button.disabled = true
 	play_again_button.modulate.a = 0.45
 	if is_inside_tree():

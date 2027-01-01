@@ -72,6 +72,27 @@ static func get_palette(floor_index: int) -> Dictionary:
 	return PALETTES[clampi(floor_index, 0, PALETTES.size() - 1)]
 
 
+static func get_endless_palette() -> Dictionary:
+	return {
+		"name": "Endless Arcade",
+		"bg": Color(0.055, 0.075, 0.145),
+		"panel_bg": Color(0.085, 0.125, 0.23, 0.96),
+		"panel_border": Color(0.98, 0.78, 0.24, 0.88),
+		"board_frame": Color(0.28, 0.44, 0.72),
+		"board_bg": Color(0.055, 0.082, 0.16),
+		"tile_a": Color(0.10, 0.145, 0.255),
+		"tile_b": Color(0.08, 0.12, 0.22),
+		"cut_bg": Color(0.07, 0.10, 0.195),
+		"cut_border": Color(0.32, 0.56, 0.86),
+		"cut_slot_bg": Color(0.11, 0.16, 0.28, 0.84),
+		"cut_hint_color": Color(0.80, 0.90, 1.0),
+		"seam_border_dot": Color(1.0, 0.90, 0.48, 0.95),
+		"seam_inner_dot": Color(0.75, 0.88, 1.0, 0.22),
+		"accent": Color(0.98, 0.80, 0.22),
+		"spark": Color(1.0, 0.88, 0.34),
+	}
+
+
 static func make_panel_style(bg: Color, border: Color, radius: int = 12, border_w: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg

@@ -7,6 +7,7 @@ const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
 
 @onready var bg_rect: ColorRect = $Background
 @onready var hud_view: HudView = %TopHud
+@onready var endless_hud_view: EndlessHudView = %EndlessTopHud
 @onready var board_view: BoardView = %BoardView
 @onready var cutting_board: CuttingBoardView = %CuttingBoardView
 @onready var undo_cut_button: Button = %UndoCutButton
@@ -19,6 +20,8 @@ const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
 @onready var sfx: ProceduralSfx = %ProceduralSfx
 
 var controller := GameController.new()
+var _endless_bridge: EndlessScreenBridge = null
+var _is_endless: bool = false
 var haptics := HapticsManager.new(true)
 var _undo_pulse_tween: Tween = null
 var _last_floor_themed: int = -1
@@ -26,41 +29,38 @@ var _last_turn_seen: int = 1
 
 
 func _ready() -> void:
+	_is_endless = (GameMode.current_mode == GameMode.Mode.ENDLESS)
+	var fresh: bool = GameMode.start_fresh_requested
+	GameMode.start_fresh_requested = false
 	drag_controller.board_view = board_view
-	drag_controller.relic_manager = controller.relic_manager
 	var settings: Dictionary = controller.save_manager.load_settings()
-	sfx.set_muted(bool(settings["muted"]))
-	hud_view.set_muted(sfx.is_muted())
-	haptics.set_enabled(bool(settings["haptics_enabled"]))
-
-	hud_view.mute_toggled.connect(_on_mute_toggled)
-	hud_view.restart_requested.connect(_on_restart_requested)
-	hud_view.menu_requested.connect(_on_menu_requested)
+	sfx.set_muted(bool(settings["muted"])); haptics.set_enabled(bool(settings["haptics_enabled"]))
+	hud_view.set_muted(sfx.is_muted()); endless_hud_view.set_muted(sfx.is_muted())
 	result_popup.play_again_requested.connect(_on_restart_requested)
-	relic_draft_popup.relic_selected.connect(_on_relic_selected)
 	tutorial_overlay.tutorial_finished.connect(_on_tutorial_finished)
-	cutting_board.cut_completed.connect(_on_cut_completed)
-	cutting_board.piece_drag_started.connect(_on_piece_drag_started)
-	cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
-	drag_controller.piece_dropped.connect(_on_piece_dropped)
-	drag_controller.drag_cancelled.connect(_on_drag_cancelled)
-	undo_cut_button.pressed.connect(_on_undo_cut_pressed)
-	sacrifice_button.pressed.connect(_on_sacrifice_button_pressed)
 
-	controller.state_changed.connect(_sync_all_views)
-	controller.damage_dealt.connect(_on_damage_dealt)
-	controller.boss_attacked.connect(_on_boss_attacked)
-	controller.boss_slammed.connect(_on_boss_slammed)
-	controller.relic_draft_ready.connect(_on_relic_draft_ready)
-	controller.piece_discarded.connect(_on_piece_discarded)
+	if _is_endless:
+		hud_view.visible = false; endless_hud_view.visible = true; sacrifice_button.visible = false
+		endless_hud_view.mute_toggled.connect(_on_mute_toggled); endless_hud_view.restart_requested.connect(_on_restart_requested); endless_hud_view.menu_requested.connect(_on_menu_requested)
+		var pal: Dictionary = ThemePalette.get_endless_palette()
+		if bg_rect != null: bg_rect.color = pal["bg"]
+		endless_hud_view.apply_palette(pal); board_view.apply_palette(pal); cutting_board.apply_palette(pal)
+		_endless_bridge = EndlessScreenBridge.new()
+		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, undo_cut_button, controller.save_manager)
+		_endless_bridge.start(fresh); return
+	drag_controller.relic_manager = controller.relic_manager
+	hud_view.mute_toggled.connect(_on_mute_toggled); hud_view.restart_requested.connect(_on_restart_requested); hud_view.menu_requested.connect(_on_menu_requested)
+	relic_draft_popup.relic_selected.connect(_on_relic_selected); cutting_board.cut_completed.connect(_on_cut_completed)
+	cutting_board.piece_drag_started.connect(_on_piece_drag_started); cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
+	drag_controller.piece_dropped.connect(_on_piece_dropped); drag_controller.drag_cancelled.connect(_on_drag_cancelled)
+	undo_cut_button.pressed.connect(_on_undo_cut_pressed); sacrifice_button.pressed.connect(_on_sacrifice_button_pressed)
+	controller.state_changed.connect(_sync_all_views); controller.damage_dealt.connect(_on_damage_dealt)
+	controller.boss_attacked.connect(_on_boss_attacked); controller.boss_slammed.connect(_on_boss_slammed)
+	controller.relic_draft_ready.connect(_on_relic_draft_ready); controller.piece_discarded.connect(_on_piece_discarded)
 	controller.match_ended.connect(_on_match_ended)
-
-	if not controller.try_resume_run():
-		controller.start_new_run()
-	elif controller.phase == GameController.Phase.RELIC_DRAFT:
-		relic_draft_popup.show_draft(controller.pending_draft_options, controller.floor_index + 1)
-	_last_turn_seen = controller.turn_count
-	tutorial_overlay.start_if_needed(bool(settings["tutorial_completed"]))
+	if fresh or not controller.try_resume_run(): controller.start_new_run()
+	elif controller.phase == GameController.Phase.RELIC_DRAFT: relic_draft_popup.show_draft(controller.pending_draft_options, controller.floor_index + 1)
+	_last_turn_seen = controller.turn_count; tutorial_overlay.start_if_needed(bool(settings["tutorial_completed"]))
 
 
 func _sync_all_views() -> void:
@@ -190,6 +190,7 @@ func _on_mute_toggled(muted: bool) -> void: sfx.set_muted(muted); controller.sav
 func _on_menu_requested() -> void:
 	if is_inside_tree(): get_tree().change_scene_to_file(MENU_SCENE_PATH)
 func _on_restart_requested() -> void:
+	if _is_endless and _endless_bridge != null: _endless_bridge.restart(); return
 	relic_draft_popup.hide_popup(); result_popup.hide_popup()
 	_last_floor_themed = -1; _last_turn_seen = 1
 	controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")

@@ -37,6 +37,44 @@ func spawn_freeze_burst(global_pos: Vector2) -> void:
 	_spawn_burst(global_pos, Color(0.13, 0.83, 0.93), 18, 210.0, 0.50, 7.5)
 
 
+func spawn_new_record_burst(global_pos: Vector2) -> void:
+	_spawn_burst(global_pos, Color(1.0, 0.86, 0.22), 26, 280.0, 0.62, 8.5)
+
+
+func spawn_floating_score(from_global: Vector2, to_global: Vector2, pts: int, is_all_clear: bool = false) -> void:
+	if pts <= 0:
+		return
+	var col: Color = Color(0.96, 0.98, 1.0)
+	var fsize: int = 26
+	var tag: String = ""
+	if is_all_clear:
+		col = Color(1.0, 0.36, 0.22); fsize = 38; tag = "ALL CLEAR!\n"
+	elif pts >= 5000:
+		col = Color(1.0, 0.42, 0.20); fsize = 36; tag = "BÙNG NỔ!\n" if pts >= 10000 else "TUYỆT ĐỈNH!\n"
+	elif pts >= 1000:
+		col = Color(1.0, 0.86, 0.24); fsize = 32
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.text = "%s+%s" % [tag, EndlessScoreCalculator.format_score(pts)]
+	lbl.add_theme_font_size_override("font_size", fsize)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06))
+	lbl.add_theme_constant_override("outline_size", 7)
+	var start_pos: Vector2 = from_global - global_position - Vector2(90.0, 28.0)
+	var end_pos: Vector2 = to_global - global_position - Vector2(90.0, 28.0)
+	lbl.position = start_pos; lbl.scale = Vector2(0.55, 0.55); lbl.pivot_offset = Vector2(90.0, 28.0)
+	add_child(lbl)
+	if _is_headless or not is_inside_tree():
+		lbl.queue_free(); return
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector2(1.26, 1.26), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "scale", Vector2(0.96, 0.96), 0.30).set_delay(0.14)
+	tw.tween_property(lbl, "position", end_pos, 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.26).set_delay(0.45)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
 func spawn_slash_glow(p0_global: Vector2, p1_global: Vector2, color: Color = Color(1.0, 0.90, 0.35)) -> void:
 	var local_a: Vector2 = p0_global - global_position
 	var local_b: Vector2 = p1_global - global_position

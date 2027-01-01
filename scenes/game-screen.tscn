@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/ui/fx-controller.gd" id="10_fx"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial-overlay.gd" id="11_tut"]
 [ext_resource type="Texture2D" path="res://assets/boss-stone-golem.svg" id="12_boss"]
+[ext_resource type="Script" path="res://scripts/ui/endless-hud-view.gd" id="13_ehud"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -50,6 +51,14 @@ layout_mode = 2
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.21
 script = ExtResource("5_hud")
+
+[node name="EndlessTopHud" type="PanelContainer" parent="MainLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.21
+script = ExtResource("13_ehud")
 
 [node name="HudMargin" type="MarginContainer" parent="MainLayout/TopHud"]
 layout_mode = 2

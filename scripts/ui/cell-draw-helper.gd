@@ -14,12 +14,21 @@ const COLOR_FREEZE := Color(0.024, 0.714, 0.831)  # Ice Cyan #06B6D4
 const COLOR_STEEL := Color(0.75, 0.80, 0.86)      # Metallic Steel
 const COLOR_GOLD := Color(0.98, 0.80, 0.08)       # Amber/Gold
 
+const ENDLESS_COLORS: Array[Color] = [
+	Color(0.18, 0.83, 0.75), # 0: Teal (matches COLOR_NORMAL)
+	Color(0.98, 0.44, 0.52), # 1: Coral
+	Color(0.98, 0.75, 0.14), # 2: Amber
+	Color(0.22, 0.74, 0.97), # 3: Sky
+	Color(0.52, 0.86, 0.25), # 4: Lime
+	Color(0.51, 0.55, 0.97), # 5: Indigo
+]
+
 static var _sustain_style := StyleBoxFlat.new()
 
 
-static func base_color(cell_type: int) -> Color:
+static func base_color(cell_type: int, variant: int = 0) -> Color:
 	match cell_type:
-		CellData.Type.NORMAL: return COLOR_NORMAL
+		CellData.Type.NORMAL: return ENDLESS_COLORS[variant % ENDLESS_COLORS.size()] if variant > 0 else COLOR_NORMAL
 		CellData.Type.SWORD: return COLOR_SWORD
 		CellData.Type.DOUBLE: return COLOR_DOUBLE
 		CellData.Type.GARBAGE: return COLOR_GARBAGE
@@ -34,7 +43,7 @@ static func draw_cell(canvas: CanvasItem, rect: Rect2, cell_data: CellData, alph
 	if cell_data == null or cell_data.is_empty():
 		return
 	var inner := rect.grow(-maxf(2.0, rect.size.x * 0.05))
-	var col: Color = base_color(cell_data.type)
+	var col: Color = base_color(cell_data.type, cell_data.color_variant)
 	col.a *= alpha
 	var border_col: Color = COLOR_GOLD if (glow or cell_data.type == CellData.Type.DOUBLE) else col.darkened(0.42)
 	if cell_data.is_steel:

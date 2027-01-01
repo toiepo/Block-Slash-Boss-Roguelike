@@ -4,6 +4,7 @@ extends Control
 ## Custom-drawn 8x8 puzzle board with cached Ghost Preview, line highlights, and slam flashes.
 
 var board_state: BoardState = null
+var endless_mode: bool = false
 var _grid_rect := Rect2()
 var _cell_size: float = 64.0
 
@@ -49,8 +50,9 @@ func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int
 		clear_hover_preview()
 		return false
 	var r_sig: String = ",".join(relic_manager.owned_ids) if relic_manager != null else ""
-	var key: String = "%d:%d:%d:%d:%s:%s" % [
-		piece.get_instance_id(), gx, gy, combo_streak, str(slash_context.get("was_uncut", false)), r_sig
+	var key: String = "%d:%d:%d:%d:%s:%s:%s:%s" % [
+		piece.get_instance_id(), gx, gy, combo_streak,
+		str(slash_context.get("was_uncut", false)), str(slash_context.get("equal_sizes", false)), str(endless_mode), r_sig
 	]
 	if key == _last_cache_key:
 		return _preview_valid
@@ -66,10 +68,15 @@ func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int
 		_preview_rows.assign(pv["rows"]); _preview_cols.assign(pv["cols"]); _preview_clear_mask = int(pv["clear_mask"])
 		var cc: int = int(pv["clear_count"])
 		if cc > 0:
-			var mods: Dictionary = relic_manager.build_damage_modifiers(cc, slash_context) if relic_manager != null else {}
-			var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, combo_streak + 1, slash_context, mods)
-			_preview_dmg = int(dmg_info["final_dmg"])
-			_preview_badge = _build_preview_badge(pv["cleared_cells"], _preview_dmg, relic_manager)
+			if endless_mode:
+				var all_clr: bool = ((board_state.board | piece.to_board_mask(gx, gy)) & ~_preview_clear_mask) == 0
+				var e_pv: Dictionary = EndlessScoreCalculator.calculate_preview(piece.cells.size(), pv["cleared_cells"], cc, combo_streak + 1, slash_context, all_clr)
+				_preview_dmg = int(e_pv["total_points"]); _preview_badge = str(e_pv["badge"])
+			else:
+				var mods: Dictionary = relic_manager.build_damage_modifiers(cc, slash_context) if relic_manager != null else {}
+				var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, combo_streak + 1, slash_context, mods)
+				_preview_dmg = int(dmg_info["final_dmg"])
+				_preview_badge = _build_preview_badge(pv["cleared_cells"], _preview_dmg, relic_manager)
 	queue_redraw()
 	return _preview_valid
 

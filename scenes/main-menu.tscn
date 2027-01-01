@@ -21,13 +21,13 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Center/VBox"]
-custom_minimum_size = Vector2(148, 148)
+custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("2_icon")
@@ -39,7 +39,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.28, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.05, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 56
+theme_override_font_sizes/font_size = 52
 text = "BLOCK SLASH"
 horizontal_alignment = 1
 
@@ -49,31 +49,129 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.74, 0.83, 0.94, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.05, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 20
 text = "Chẻ khối • Xếp lưới • Hạ gục Boss"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="ContinueButton" type="Button" parent="Center/VBox"]
+[node name="EndlessCard" type="PanelContainer" parent="Center/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/VBox/EndlessCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/EndlessCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="Center/VBox/EndlessCard/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/VBox/EndlessCard/Margin/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.28, 1)
+theme_override_font_sizes/font_size = 22
+text = "CHƠI VÔ TẬN"
+
+[node name="EndlessBestLabel" type="Label" parent="Center/VBox/EndlessCard/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Kỷ lục: 0 điểm"
+
+[node name="Desc" type="Label" parent="Center/VBox/EndlessCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.88, 1)
+theme_override_font_sizes/font_size = 16
+text = "Bàn trống cổ điển • Combo điểm lớn • All Clear"
+
+[node name="BtnRow" type="HBoxContainer" parent="Center/VBox/EndlessCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EndlessContinueButton" type="Button" parent="Center/VBox/EndlessCard/Margin/VBox/BtnRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 74)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
+theme_override_font_sizes/font_size = 21
 text = "Tiếp tục"
 
-[node name="NewRunButton" type="Button" parent="Center/VBox"]
+[node name="EndlessNewButton" type="Button" parent="Center/VBox/EndlessCard/Margin/VBox/BtnRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = "Chơi ngay"
+
+[node name="BossCard" type="PanelContainer" parent="Center/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/VBox/BossCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/BossCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="Center/VBox/BossCard/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/VBox/BossCard/Margin/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.45, 0.36, 1)
+theme_override_font_sizes/font_size = 22
+text = "THỬ THÁCH BOSS"
+
+[node name="BossClearsLabel" type="Label" parent="Center/VBox/BossCard/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Đã phá đảo: 0 lần"
+
+[node name="Desc" type="Label" parent="Center/VBox/BossCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.88, 1)
+theme_override_font_sizes/font_size = 16
+text = "3 tầng Boss • 15 Cổ vật • Bom & Băng"
+
+[node name="ContinueButton" type="Button" parent="Center/VBox/BossCard/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "Tiếp tục"
+
+[node name="NewRunButton" type="Button" parent="Center/VBox/BossCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
 text = "Chơi mới"
 
 [node name="Toggles" type="HBoxContainer" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_constants/separation = 14
 

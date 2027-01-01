@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 
-## Portrait main menu with faint 8x8 decorative grid, button hierarchy, Vietnamese subtitle, and v2 Continue.
+## Dual-Mode portrait main menu: Endless card + Boss Challenge card with independent Continue slots.
 
 const GAME_SCENE_PATH: String = "res://scenes/game-screen.tscn"
 const COLOR_PRIMARY_BG := Color(0.96, 0.72, 0.18)       # #F5B82E
@@ -16,6 +16,12 @@ const COLOR_TOGGLE_OFF_BG := Color(0.10, 0.12, 0.16)
 const COLOR_TOGGLE_OFF_TEXT := Color(0.52, 0.58, 0.67)
 
 @onready var subtitle_label: Label = %Subtitle
+@onready var endless_card: PanelContainer = %EndlessCard
+@onready var endless_best_label: Label = %EndlessBestLabel
+@onready var endless_continue_button: Button = %EndlessContinueButton
+@onready var endless_new_button: Button = %EndlessNewButton
+@onready var boss_card: PanelContainer = %BossCard
+@onready var boss_clears_label: Label = %BossClearsLabel
 @onready var continue_button: Button = %ContinueButton
 @onready var new_run_button: Button = %NewRunButton
 @onready var sfx_toggle_button: Button = %SfxToggleButton
@@ -29,6 +35,8 @@ var _primary_button_name: String = "new_run"
 
 func _ready() -> void:
 	resized.connect(queue_redraw)
+	endless_continue_button.pressed.connect(_on_endless_continue_pressed)
+	endless_new_button.pressed.connect(_on_endless_new_pressed)
 	continue_button.pressed.connect(_on_continue_pressed)
 	new_run_button.pressed.connect(_on_new_run_pressed)
 	sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
@@ -39,7 +47,6 @@ func _ready() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.075, 0.135), true)
-	# Subtle 8x8 decorative grid backdrop behind the title screen.
 	var grid_side: float = maxf(240.0, minf(size.x * 0.92, size.y * 0.56))
 	var cell: float = grid_side / 8.0
 	var origin := Vector2((size.x - grid_side) * 0.5, (size.y - grid_side) * 0.5)
@@ -58,6 +65,25 @@ func refresh_ui() -> void:
 	_muted = bool(settings["muted"])
 	_haptics = bool(settings["haptics_enabled"])
 	_refresh_toggles()
+
+	endless_card.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(Color(0.08, 0.12, 0.21, 0.95), Color(0.96, 0.76, 0.22, 0.65), 14, 2))
+	boss_card.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(Color(0.11, 0.09, 0.14, 0.95), Color(0.92, 0.36, 0.32, 0.58), 14, 2))
+
+	var stats: Dictionary = save_manager.load_stats()
+	endless_best_label.text = "Kỷ lục: %s điểm" % EndlessScoreCalculator.format_score(int(stats["endless_best_score"]))
+	boss_clears_label.text = "Đã phá đảo: %d lần" % int(stats["boss_clears_count"])
+
+	var e_pv: Dictionary = save_manager.get_endless_save_preview()
+	var has_e: bool = bool(e_pv["has_save"])
+	endless_continue_button.visible = has_e
+	if has_e:
+		endless_continue_button.text = "Tiếp tục (%s điểm)" % EndlessScoreCalculator.format_score(int(e_pv["score"]))
+		endless_new_button.text = "Chơi mới"
+		ThemePalette.apply_button_theme(endless_continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
+		ThemePalette.apply_button_theme(endless_new_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
+	else:
+		endless_new_button.text = "Chơi ngay"
+		ThemePalette.apply_button_theme(endless_new_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 
 	var preview: Dictionary = save_manager.get_save_preview()
 	var has_save: bool = bool(preview["has_save"])
@@ -93,24 +119,35 @@ func _refresh_toggles() -> void:
 		ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_OFF_BG, COLOR_SECONDARY_BORDER, COLOR_TOGGLE_OFF_TEXT, 10, 1)
 
 
+func _on_endless_continue_pressed() -> void:
+	GameMode.current_mode = GameMode.Mode.ENDLESS
+	GameMode.start_fresh_requested = false
+	if is_inside_tree(): get_tree().change_scene_to_file(GAME_SCENE_PATH)
+
+
+func _on_endless_new_pressed() -> void:
+	GameMode.current_mode = GameMode.Mode.ENDLESS
+	GameMode.start_fresh_requested = true
+	save_manager.clear_endless_save()
+	if is_inside_tree(): get_tree().change_scene_to_file(GAME_SCENE_PATH)
+
+
 func _on_continue_pressed() -> void:
-	if is_inside_tree():
-		get_tree().change_scene_to_file(GAME_SCENE_PATH)
+	GameMode.current_mode = GameMode.Mode.BOSS_CHALLENGE
+	GameMode.start_fresh_requested = false
+	if is_inside_tree(): get_tree().change_scene_to_file(GAME_SCENE_PATH)
 
 
 func _on_new_run_pressed() -> void:
+	GameMode.current_mode = GameMode.Mode.BOSS_CHALLENGE
+	GameMode.start_fresh_requested = true
 	save_manager.clear_save()
-	if is_inside_tree():
-		get_tree().change_scene_to_file(GAME_SCENE_PATH)
+	if is_inside_tree(): get_tree().change_scene_to_file(GAME_SCENE_PATH)
 
 
 func _on_sfx_toggle_pressed() -> void:
-	_muted = not _muted
-	save_manager.save_muted(_muted)
-	_refresh_toggles()
+	_muted = not _muted; save_manager.save_muted(_muted); _refresh_toggles()
 
 
 func _on_haptics_toggle_pressed() -> void:
-	_haptics = not _haptics
-	save_manager.save_haptics_enabled(_haptics)
-	_refresh_toggles()
+	_haptics = not _haptics; save_manager.save_haptics_enabled(_haptics); _refresh_toggles()

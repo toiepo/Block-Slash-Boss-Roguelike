@@ -153,10 +153,12 @@ func clone() -> BoardState:
 
 func to_dict() -> Dictionary:
 	var cell_types: Array[int] = []
-	cell_types.resize(Bitboard64.CELL_COUNT)
+	var cell_variants: Array[int] = []
+	cell_types.resize(Bitboard64.CELL_COUNT); cell_variants.resize(Bitboard64.CELL_COUNT)
 	for i in range(Bitboard64.CELL_COUNT):
 		cell_types[i] = cells[i].type
-	return {"cells": cell_types}
+		cell_variants[i] = cells[i].color_variant
+	return {"cells": cell_types, "variants": cell_variants}
 
 
 static func from_dict(d: Dictionary) -> BoardState:
@@ -164,8 +166,10 @@ static func from_dict(d: Dictionary) -> BoardState:
 	var arr_val: Variant = d.get("cells", [])
 	if not (arr_val is Array) or arr_val.size() != Bitboard64.CELL_COUNT:
 		return state
+	var var_val: Variant = d.get("variants", [])
+	var has_vars: bool = (var_val is Array) and (var_val as Array).size() == Bitboard64.CELL_COUNT
 	for idx in range(Bitboard64.CELL_COUNT):
-		var cdata := CellData.from_dict({"type": arr_val[idx]})
+		var cdata := CellData.from_dict({"type": arr_val[idx], "color_variant": int(var_val[idx]) if has_vars else 0})
 		state.cells[idx] = cdata
 		if not cdata.is_empty():
 			state.board |= 1 << idx

@@ -1,6 +1,6 @@
 # Block Slash — Kiến trúc Hệ thống & Thuật toán
 
-Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.2b — Core Roguelike Run + Mobile Feel & Visual Polish)**.
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.3 — Dual-Mode: Endless + Boss Challenge)**.
 
 ---
 
@@ -92,7 +92,26 @@ Block_Slash_Boss_Roguelike/
   * `scenes/main-menu.tscn` + `main-menu.gd` (64 dòng) — `run/main_scene` mới, hiện nút `Tiếp tục` kèm tầng & tên Boss khi có save v2 hợp lệ, toggle SFX/Rung.
   * `tutorial-overlay.gd` (130 dòng) — hướng dẫn tương tác 3 bước không chặn thao tác (kèm nút `Bỏ qua`, lưu `tutorial_completed`).
 * **Tối ưu hiệu năng trước v0.2b:**
-  * Loại bỏ `.clone()` dư trong BFS `slash-bfs-helper.gd`, thêm fast-path trong `grid-seam-slasher.gd` bỏ qua check `CutConstraints` khi rỗng và bỏ qua L-cut/trục bị khóa khi `locked_axis != NONE` (benchmark Phase 2 giảm từ `12.968 ms` → **`8.386 ms`**; `RunSpawner` tầng 3 Ironclad trung bình **`6.257 ms`** / lượt).
+  * Loại bỏ `.clone()` dư trong BFS `slash-bfs-helper.gd`, thêm fast-path trong `grid-seam-slasher.gd` bỏ qua check `CutConstraints` khi rỗng và bỏ qua L-cut/trục bị khóa khi `locked_axis != NONE` (benchmark Phase 2 giảm từ `12.968 ms` → **`5.080 ms`**; `RunSpawner` tầng 3 Ironclad trung bình **`2.870 ms`** / lượt).
+
+### Bổ sung mới trong v0.2.1 – v0.2.2
+* **v0.2.1 Visual Polish:** 3 SVG Avatar Boss (`boss-stone-golem.svg`, `boss-frost-warden.svg`, `boss-ironclad.svg`), thanh HP/Shield tách màu bằng `StyleBoxFlat`, font tiếng Việt `assets/ui-theme.tres`, đồng bộ màu Thớt cắt qua 3 tầng, phân cấp nút Menu chính.
+* **v0.2.2 Special Cells & Sustain:** thêm `Type.BOMB` (`10 DMG`, `bomb-blast-helper.gd` BFS nổ chuỗi 3x3 an toàn phá cả `GARBAGE`), `Type.FREEZE` (`5 DMG`, delay lượt Boss tối đa `+2`/lần đặt), bàn khởi đầu cài sẵn `1 HEAL + 1 SHIELD`, `HEAL +8 HP`, hồi mặc định `+15 HP` khi hạ Boss tầng 1/2 (cộng dồn với *Lửa Trại*), Adaptive Heal (`HP <= 50%` → `38% HEAL` & `>= 1` ô hỗ trợ), Cổ vật thứ 15 `vampire_fang` (**Nanh Huyết**), Shape Language và Ghost Preview đa thông số.
+
+### Bổ sung mới trong v0.3 (Dual-Mode: Endless + Boss Challenge)
+* **Core (`scripts/core/`):**
+  * `game-mode.gd` — định tuyến `BOSS_CHALLENGE | ENDLESS` và cờ `start_fresh_requested`.
+  * `endless-score-calculator.gd` — tính điểm kiểu *Block Blast* (`+10/ô`, đa tuyến `200/600/1400/2800`, Combo `1.0 + 0.5*(c-1)`, trần `DOUBLE x8`, uncut `x1.5`, equal_sizes `x1.2`, `ALL CLEAR +5,000 * combo_mult`, định dạng dấu phẩy hàng nghìn).
+  * `endless-spawner.gd` — 3 bậc độ khó theo số lượt (`1–12` khối gọn 7–8 ô, `13–28` đủ 14 mẫu, `29+` tỷ lệ `22%` gắn 1 ô Thép hợp lệ); chỉ sinh `NORMAL` (6 màu `color_variant`), `DOUBLE`, `BOMB` hiếm.
+  * `endless-serializer.gd` & `endless-controller.gd` — vòng lặp Endless bàn trống, giữ chuỗi Combo kiểu *Block Blast*, Game Over ngay khi True Deadlock/Mid-turn Stuck (không `clear_3x3`), thả `1 GARBAGE` sau 5 lượt liền không ăn hàng ở lượt `29+`.
+  * `save-manager.gd` — tách 2 khe lưu độc lập (`block_slash_autosave_boss.json` có fallback đọc từ file cũ + `block_slash_autosave_endless.json`) và file thống kê `block_slash_stats.json` (`endless_best_score`, `endless_best_combo`, `boss_clears_count`).
+* **UI (`scripts/ui/`):**
+  * `endless-hud-view.gd` — Top HUD 20% riêng (rolling counter `0.35s`, `BEST` trực tiếp + huy hiệu `★ KỶ LỤC MỚI`, `COMBO xN`, 3 nút icon gọn).
+  * `endless-screen-bridge.gd` — kết nối `EndlessController` với `BoardView`, `CuttingBoardView`, `DragDropController`, `FxController`, `ResultPopup`, `ProceduralSfx`, `HapticsManager`.
+  * `main-menu.tscn` / `main-menu.gd` — Menu 2 thẻ chế độ (**Chơi Vô Tận** & **Thử Thách Boss**) có khe `Tiếp tục` và `Chơi mới` riêng.
+  * `fx-controller.gd` — số điểm bay 3 cấp (`< 1,000` trắng, `1,000–4,999` vàng, `>= 5,000` / `ALL CLEAR` cam-đỏ + nhãn khen) & burst Kỷ lục mới.
+  * `result-popup.gd` — thêm `show_endless_result()` giữ cooldown `0.7s`.
+  * `cell-draw-helper.gd` — 6 bảng màu tươi sáng cho gạch `NORMAL` theo `color_variant` (variant `0` giữ nguyên Teal cho Boss Challenge).
 
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|

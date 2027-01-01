@@ -151,7 +151,7 @@ func _handle_boss_defeated() -> void:
 		phase = Phase.RELIC_DRAFT; pending_draft_options = relic_manager.roll_draft_options(rng, 3)
 		_save(); state_changed.emit(); relic_draft_ready.emit(pending_draft_options.duplicate(), floor_index + 1)
 	else:
-		phase = Phase.VICTORY; save_manager.clear_save(); state_changed.emit(); match_ended.emit(true, get_stats())
+		phase = Phase.VICTORY; save_manager.clear_save(); save_manager.record_boss_clear(); state_changed.emit(); match_ended.emit(true, get_stats())
 func _apply_clear_effects(cleared_cells: Array[CellData]) -> Dictionary:
 	var shield_val: int = relic_manager.get_shield_cell_value()
 	var shield_sum: int = 0; var heal_sum: int = 0; var freeze_cnt: int = 0
