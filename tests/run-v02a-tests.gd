@@ -138,7 +138,7 @@ func _test_full_3_floor_run_and_mid_draft_save() -> void:
 	var pick1: String = saved_opts[0]
 	_assert_true(resumed.select_draft_relic(pick1), "selecting draft relic advances floor")
 	_assert_eq(resumed.floor_index, 1, "now on Floor 1")
-	_assert_eq(resumed.player_hp, 97, "HP preserved +15 floor clear heal across floors")
+	_assert_eq(resumed.player_hp, 87, "HP preserved +5 floor clear heal across floors")
 	_assert_eq(resumed.player_shield, 15 if pick1 == "thick_armor" else 0, "Shield reset for new floor (+Thick Armor if owned)")
 
 	# Clear Floor 1 -> Intermission -> Door A -> Floor 2 (Chapter Boss -> direct Draft!) -> T10 Victory

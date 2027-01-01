@@ -69,7 +69,7 @@ func use_slot(idx: int, gc: GameController) -> Dictionary:
 					(e["data"] as CellData).is_steel = false
 				(gc.root_piece.cells[0]["data"] as CellData).type = CellData.Type.SWORD
 		"antidote_flask":
-			gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 25)
+			gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 18)
 			combo_shield_active = true
 		"hourglass":
 			gc.boss.delay_turn(2)

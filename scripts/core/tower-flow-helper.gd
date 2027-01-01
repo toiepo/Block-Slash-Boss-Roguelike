@@ -98,7 +98,7 @@ static func resolve_line_clear_extras(gc: GameController, res: Dictionary, ctx: 
 static func on_boss_defeated(gc: GameController) -> void:
 	gc.save_manager.record_boss_floor(gc.floor_index + 1)
 	if gc.current_scenario == "BLITZ" and gc.floor_turns_elapsed <= 4:
-		gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 10)
+		gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 5)
 		gc.consumables.add_consumable(RelicDatabase.get_consumable_for_biome(gc.boss.biome_id))
 	if gc.floor_index == BossDatabase.FLOOR_COUNT - 1 and not gc.overdrive_mode:
 		gc.player_hp = mini(gc.max_player_hp, gc.player_hp + gc.relic_manager.get_boss_kill_heal())
@@ -108,7 +108,7 @@ static func on_boss_defeated(gc: GameController) -> void:
 	if gc.floor_index in [2, 5, 8]:
 		if gc.floor_index == 5: gc.max_player_hp += 15
 		gc.undo_charges = GameController.MAX_UNDO_CHARGES
-		gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 20 + gc.relic_manager.get_boss_kill_heal())
+		gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 10 + gc.relic_manager.get_boss_kill_heal())
 		gc.pending_intermission = false; gc.pending_drafts_remaining = 1
 		gc.pending_draft_options = gc.relic_manager.roll_draft_options_for_floor(gc.rng, gc.boss.biome_id, true, false, 3)
 		gc.phase = GameController.Phase.RELIC_DRAFT; gc._save(); gc.state_changed.emit()
@@ -128,8 +128,8 @@ static func choose_intermission_door(gc: GameController, choice: String) -> bool
 		gc.pending_draft_options = gc.relic_manager.roll_draft_options_for_floor(gc.rng, gc.boss.biome_id, false, gc.current_scenario == "CURSED", 3)
 		gc.phase = GameController.Phase.RELIC_DRAFT; gc._save(); gc.state_changed.emit()
 		gc.relic_draft_ready.emit(gc.pending_draft_options.duplicate(), gc.floor_index + 1); return true
-	if choice == "rest": gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 35)
-	elif choice == "temper": gc.max_player_hp += 20; gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 20)
+	if choice == "rest": gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 25)
+	elif choice == "temper": gc.max_player_hp += 15; gc.player_hp = mini(gc.max_player_hp, gc.player_hp + 15)
 	elif choice == "forge":
 		if gc.pending_forge_option == "forge_item":
 			gc.consumables.add_consumable(RelicDatabase.get_consumable_for_biome(gc.boss.biome_id))

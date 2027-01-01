@@ -11,8 +11,8 @@ signal intermission_ready(floor_cleared: int, next_preview: Dictionary, forge_op
 signal piece_discarded(slot_id: int); signal match_ended(victory: bool, stats: Dictionary)
 enum Phase { READY = 0, SLASHED = 1, PIECE_1_PLACED = 2, VICTORY = 3, DEFEAT = 4, RELIC_DRAFT = 5, INTERMISSION = 6 }
 
-const MAX_PLAYER_HP: int = 100; const HEAL_CELL_AMOUNT: int = 8
-const FLOOR_CLEAR_HEAL: int = 15; const MAX_FREEZE_DELAY: int = 2; const MAX_UNDO_CHARGES: int = 3
+const MAX_PLAYER_HP: int = 100; const HEAL_CELL_AMOUNT: int = 5
+const FLOOR_CLEAR_HEAL: int = 5; const MAX_FREEZE_DELAY: int = 2; const MAX_UNDO_CHARGES: int = 3
 var rng := RandomNumberGenerator.new(); var board_state := BoardState.new()
 var boss := BossController.new(); var save_manager := SaveManager.new()
 var relic_manager := RelicManager.new(); var consumables := ConsumableManager.new()

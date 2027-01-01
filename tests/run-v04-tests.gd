@@ -132,8 +132,8 @@ func _test_relic_stacking_and_intermission_doors() -> void:
 	gc.begin_turn(_rect(1, 1)); gc.place_piece(0, 0, 0)
 	_eq(gc.phase, GameController.Phase.INTERMISSION, "T1 clear opens INTERMISSION")
 	_ok(gc.choose_intermission_door("temper"), "Door B Temper advances floor")
-	_eq(gc.max_player_hp, 120, "Temper grants +20 Max HP")
-	_eq(gc.player_hp, 75, "40 + 15 (floor) + 20 (temper) = 75 HP")
+	_eq(gc.max_player_hp, 115, "Temper grants +15 Max HP")
+	_eq(gc.player_hp, 60, "40 + 5 (floor) + 15 (temper) = 60 HP")
 
 
 func _test_save_v3_and_endless_isolation() -> void:

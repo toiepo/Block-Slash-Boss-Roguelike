@@ -67,9 +67,9 @@ func _test_6_consumables_and_2_slot_cap() -> void:
 	gc.consumables.add_consumable("steel_cutters"); gc.use_consumable(0)
 	_ok(gc.active_constraints.steel_cells.is_empty() and (gc.root_piece.cells[0]["data"] as CellData).type == CellData.Type.SWORD, "steel_cutters clears steel & adds SWORD")
 
-	# 4. antidote_flask heals +25 HP & combo shield
+	# 4. antidote_flask heals +18 HP & combo shield
 	gc.player_hp = 50; gc.consumables.add_consumable("antidote_flask"); gc.use_consumable(0)
-	_eq(gc.player_hp, 75, "antidote_flask heals +25 HP")
+	_eq(gc.player_hp, 68, "antidote_flask heals +18 HP")
 	_ok(gc.consumables.combo_shield_active, "antidote_flask activates combo shield")
 
 	# 5. hourglass delays Boss +2
@@ -114,7 +114,7 @@ func _test_12_biome_and_6_boss_relics() -> void:
 	_ok(RelicEffectsV04b.try_block_slam(rm) and not RelicEffectsV04b.try_block_slam(rm), "iron_gauntlet blocks slam once/floor")
 	var d_before: int = gc.boss.turns_left
 	var bh: int = RelicEffectsV04b.apply_clear_effects(rm, gc, cc_list, 2, 100, {"was_uncut": true})
-	_ok(bh >= 8 and gc.boss.turns_left == d_before + 1, "venom_maw heals + golden_seal delays boss")
+	_ok(bh >= 5 and gc.boss.turns_left == d_before + 1, "venom_maw heals + golden_seal delays boss")
 
 
 func _test_draft_guarantees_and_lv3_stacking() -> void:

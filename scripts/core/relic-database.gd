@@ -16,11 +16,11 @@ const BASE_RELICS: Array[Dictionary] = [
 	{"id": "stone_breaker", "tier": "base", "name": "Phá Đá", "icon": "💎", "desc": "Ô Đá rác gây 20 DMG khi bị xóa."},
 	{"id": "multi_line", "tier": "base", "name": "Đa Tuyến", "icon": "✦", "desc": "Xóa ≥ 2 hàng/cột cùng lúc: +40 DMG."},
 	{"id": "thick_armor", "tier": "base", "name": "Giáp Dày", "icon": "🛡", "desc": "Vào tầng +15 Shield; ô Shield +4 giáp."},
-	{"id": "campfire", "tier": "base", "name": "Lửa Trại", "icon": "⛺", "desc": "Hồi +20 HP mỗi khi hạ gục Boss."},
+	{"id": "campfire", "tier": "base", "name": "Lửa Trại", "icon": "⛺", "desc": "Hồi +12 HP mỗi khi hạ gục Boss."},
 	{"id": "slam_resist", "tier": "base", "name": "Kháng Đập Bàn", "icon": "🪨", "desc": "Giảm 50% DMG đập bàn & giữ ½ Combo."},
 	{"id": "break_cap", "tier": "base", "name": "Đột Phá Trần", "icon": "✖", "desc": "Trần x2 nâng lên x32 & tăng tỷ lệ rơi."},
 	{"id": "sacrifice_shard", "tier": "base", "name": "Mảnh Vỡ Hi Sinh", "icon": "🗑", "desc": "1 lần/tầng: vứt bỏ 1 mảnh sau khi cắt."},
-	{"id": "vampire_fang", "tier": "base", "name": "Nanh Huyết", "icon": "🩸", "desc": "Ăn hàng có ô Kiếm: hồi 10% DMG (min +4, max +15 HP)."},
+	{"id": "vampire_fang", "tier": "base", "name": "Nanh Huyết", "icon": "🩸", "desc": "Ăn hàng có ô Kiếm: hồi 6% DMG (min +2, max +10 HP)."},
 ]
 
 static var _loaded: bool = false

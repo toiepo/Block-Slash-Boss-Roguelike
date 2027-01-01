@@ -59,8 +59,8 @@ func _build_ui() -> void:
 
 	_station_header = _make_section_label("CỬA B — TRẠM NGÃ BA")
 	vbox.add_child(_station_header)
-	_b_btn1 = _make_btn("⛺  Nghỉ ngơi: Hồi +35 HP", Color(0.07, 0.18, 0.12), Color(0.22, 0.82, 0.48), func() -> void: _emit_choice(_choice_1))
-	_b_btn2 = _make_btn("❤  Tôi Luyện: +20 Max HP & hồi +20 HP", Color(0.14, 0.10, 0.20), Color(0.68, 0.48, 0.96), func() -> void: _emit_choice(_choice_2))
+	_b_btn1 = _make_btn("⛺  Nghỉ ngơi: Hồi +25 HP", Color(0.07, 0.18, 0.12), Color(0.22, 0.82, 0.48), func() -> void: _emit_choice(_choice_1))
+	_b_btn2 = _make_btn("❤  Tôi Luyện: +15 Max HP & hồi +15 HP", Color(0.14, 0.10, 0.20), Color(0.68, 0.48, 0.96), func() -> void: _emit_choice(_choice_2))
 	vbox.add_child(_b_btn1); vbox.add_child(_b_btn2)
 	_buttons = [_loot_btn, _b_btn1, _b_btn2]
 
@@ -95,23 +95,23 @@ func show_intermission(
 				"forge_shield": _b_btn1.text = "🔨  Rèn Giáp: Mọi ô SHIELD +4 giáp vĩnh viễn"
 				"forge_item": _b_btn1.text = "🎁  Chế Tạo: Nhận 1 Đạo cụ Bản địa"
 				_: _b_btn1.text = "🔨  Rèn Vũ Khí: Mọi ô SWORD +8 DMG vĩnh viễn"
-			_b_btn2.text = "⛺  Nghỉ ngơi: Hồi ngay +35 HP"; _b_btn2.visible = true
+			_b_btn2.text = "⛺  Nghỉ ngơi: Hồi ngay +25 HP"; _b_btn2.visible = true
 		"black_market":
 			_station_header.text = "CỬA B — CHỢ ĐEN"
 			_choice_1 = "black_market"; _choice_2 = "rest"
 			_b_btn1.text = "💀  Đổi -15 HP → 1 Cổ vật + 1 Đạo cụ"
 			b2_allowed = player_hp > 20
-			_b_btn2.text = "⛺  Bỏ qua & Nghỉ ngơi: Hồi +35 HP"; _b_btn2.visible = true
+			_b_btn2.text = "⛺  Bỏ qua & Nghỉ ngơi: Hồi +25 HP"; _b_btn2.visible = true
 		"shrine":
 			_station_header.text = "CỬA B — ĐỀN HIẾN TẾ"
 			_choice_1 = "shrine"; _choice_2 = "temper"
 			_b_btn1.text = "⛩  Nâng cấp ngay +1 Lv cho 1 Cổ vật"
-			_b_btn2.text = "❤  Tôi Luyện: +20 Max HP & hồi +20 HP"; _b_btn2.visible = true
+			_b_btn2.text = "❤  Tôi Luyện: +15 Max HP & hồi +15 HP"; _b_btn2.visible = true
 		_:
 			_station_header.text = "CỬA B — TRẠM NGHỈ"
 			_choice_1 = "rest"; _choice_2 = "temper"
-			_b_btn1.text = "⛺  Nghỉ ngơi: Hồi ngay +35 HP"
-			_b_btn2.text = "❤  Tôi Luyện: +20 Max HP & hồi +20 HP"; _b_btn2.visible = true
+			_b_btn1.text = "⛺  Nghỉ ngơi: Hồi ngay +25 HP"
+			_b_btn2.text = "❤  Tôi Luyện: +15 Max HP & hồi +15 HP"; _b_btn2.visible = true
 
 	for b in _buttons: b.disabled = true; b.modulate.a = 0.45
 	if is_inside_tree():

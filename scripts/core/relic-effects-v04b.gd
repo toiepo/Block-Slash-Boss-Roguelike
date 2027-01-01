@@ -94,8 +94,8 @@ static func apply_clear_effects(
 
 	var vm_lv: int = rm.get_level("venom_maw")
 	if vm_lv > 0 and final_dmg > 0:
-		var pct: float = 0.08 * scale[vm_lv]
-		extra_heal += clampi(int(round(float(final_dmg) * pct)), 3, int(round(16.0 * scale[vm_lv])))
+		var pct: float = 0.05 * scale[vm_lv]
+		extra_heal += clampi(int(round(float(final_dmg) * pct)), 2, int(round(10.0 * scale[vm_lv])))
 
 	var gs_lv: int = rm.get_level("golden_seal")
 	if gs_lv > 0 and bool(slash_context.get("was_uncut", false)):

@@ -75,8 +75,8 @@ static func build_piece(template_idx: int, rng: RandomNumberGenerator, rate_over
 	if rng.randf() < double_chance and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.DOUBLE
 		cursor += 1
-	var low_hp: bool = player_hp_ratio <= 0.50
-	var heal_chance: float = 0.38 if low_hp else 0.20
+	var low_hp: bool = player_hp_ratio <= 0.45
+	var heal_chance: float = 0.24 if low_hp else 0.12
 	var has_support: bool = false
 	if rng.randf() < 0.25 and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.SHIELD

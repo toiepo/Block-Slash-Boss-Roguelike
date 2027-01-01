@@ -3,7 +3,7 @@
     {"id": "siege_hammer", "biome_id": "stone_cavern", "name": "Búa Công Thành", "icon": "🔨", "desc": "Phá ngay vùng 3x3 dày gạch/rác nhất (không mất lượt)."},
     {"id": "thaw_flame", "biome_id": "frost_cavern", "name": "Lửa Tan Băng", "icon": "🔥", "desc": "Gỡ toàn bộ khóa cắt lượt này & +10 Shield."},
     {"id": "steel_cutters", "biome_id": "iron_forge", "name": "Kìm Cắt Thép", "icon": "✂", "desc": "Gỡ sạch ô Thép khỏi khối gốc & đổi 1 ô thành SWORD."},
-    {"id": "antidote_flask", "biome_id": "venom_marsh", "name": "Bình Giải Độc", "icon": "🧪", "desc": "Hồi +25 HP & giữ nguyên Combo qua lượt này."},
+    {"id": "antidote_flask", "biome_id": "venom_marsh", "name": "Bình Giải Độc", "icon": "🧪", "desc": "Hồi +18 HP & giữ nguyên Combo qua lượt này."},
     {"id": "hourglass", "biome_id": "sunken_ruins", "name": "Đồng Hồ Cát", "icon": "⏳", "desc": "Đẩy lùi đòn đánh Boss +2 lượt."},
     {"id": "phase_cube", "biome_id": "void_citadel", "name": "Khối Đảo Chiều", "icon": "🔮", "desc": "Đổi khối gốc sang khối đặt 0-cắt có sẵn 1 ô DOUBLE."}
   ],
@@ -25,7 +25,7 @@
     {"id": "heart_of_stone", "biome_id": "stone_cavern", "tier": "boss", "name": "Trái Tim Đá Tảng", "icon": "❤", "desc": "Đầu tầng thả 2 rác; ăn rác +40 DMG & +10 Shield."},
     {"id": "glacial_blade", "biome_id": "frost_cavern", "tier": "boss", "name": "Lưỡi Kiếm Băng Giá", "icon": "🗡", "desc": "Đầu lượt tự khóa 1 trục; toàn bộ DMG x1.55."},
     {"id": "iron_gauntlet", "biome_id": "iron_forge", "tier": "boss", "name": "Găng Tay Thép", "icon": "🥊", "desc": "1 lần/tầng chặn trọn Boss đập bàn & giữ Combo."},
-    {"id": "venom_maw", "biome_id": "venom_marsh", "tier": "boss", "name": "Hàm Độc Dược", "icon": "🩸", "desc": "Mọi cú ăn hàng hút 8% DMG (min +3, max +16 HP)."},
+    {"id": "venom_maw", "biome_id": "venom_marsh", "tier": "boss", "name": "Hàm Độc Dược", "icon": "🩸", "desc": "Mọi cú ăn hàng hút 5% DMG (min +2, max +10 HP)."},
     {"id": "golden_seal", "biome_id": "sunken_ruins", "tier": "boss", "name": "Ấn Ký Cát Vàng", "icon": "🏵", "desc": "Thả nguyên khối 0-cắt: lùi Boss +1 lượt & +10 Shield."},
     {"id": "twin_mirror", "biome_id": "void_citadel", "tier": "boss", "name": "Mảnh Gương Kép", "icon": "🪞", "desc": "Ăn ≥ 2 hàng: kích hoạt lại SWORD & HEAL."}
   ]

@@ -115,7 +115,7 @@ func get_shield_cell_value() -> int:
 
 
 func get_boss_kill_heal() -> int:
-	return [0, 20, 32, 45][get_level("campfire")]
+	return [0, 12, 20, 28][get_level("campfire")]
 
 
 func get_vampire_heal(cleared_cells: Array[CellData], final_dmg: int) -> int:
@@ -123,9 +123,9 @@ func get_vampire_heal(cleared_cells: Array[CellData], final_dmg: int) -> int:
 	if lv <= 0 or final_dmg <= 0: return 0
 	for cell in cleared_cells:
 		if cell != null and cell.type == CellData.Type.SWORD:
-			var pct: float = [0.0, 0.10, 0.14, 0.18][lv]
-			var min_h: int = [0, 4, 6, 8][lv]
-			var max_h: int = [0, 15, 22, 30][lv]
+			var pct: float = [0.0, 0.06, 0.09, 0.12][lv]
+			var min_h: int = [0, 2, 3, 5][lv]
+			var max_h: int = [0, 10, 15, 20][lv]
 			return clampi(int(round(float(final_dmg) * pct)), min_h, max_h)
 	return 0
 

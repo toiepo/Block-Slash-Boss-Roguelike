@@ -62,13 +62,13 @@ static func run_all(assert_true: Callable, assert_eq: Callable, make_gc: Callabl
 	assert_eq.call(rm.get_floor_start_shield(), 15, "thick_armor gives +15 start shield")
 	assert_eq.call(rm.get_shield_cell_value(), 12, "thick_armor boosts SHIELD cell to +12")
 
-	# 11. campfire: +20 HP on Boss kill (stacks with +15 floor clear heal, capped at 100)
+	# 11. campfire: +12 HP on Boss kill (stacks with +5 floor clear heal, capped at 100)
 	var gc_c: GameController = make_gc.call(102)
 	gc_c.relic_manager.add_relic("campfire"); gc_c.player_hp = 60; gc_c.boss.hp = 10
 	gc_c.board_state.clear_all()
 	for x in range(1, 8): gc_c.board_state.set_cell(x, 0, CellData.normal())
 	gc_c.begin_turn(make_rect.call(1, 1)); gc_c.place_piece(0, 0, 0)
-	assert_eq.call(gc_c.player_hp, 95, "campfire heals +20 HP stacked with +15 floor clear heal")
+	assert_eq.call(gc_c.player_hp, 77, "campfire heals +12 HP stacked with +5 floor clear heal")
 
 	# 12. slam_resist: 50% slam DMG and keeps floor(combo / 2)
 	var gc_sr: GameController = make_gc.call(103)

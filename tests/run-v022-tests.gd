@@ -115,18 +115,18 @@ func _test_sustain_initial_board_heal_and_floor_heal() -> void:
 	gc.player_hp = 50
 	gc.begin_turn(_make_rect(1, 1, CellData.Type.HEAL))
 	gc.place_piece(0, 0, 0)
-	_assert_eq(gc.player_hp, 58, "HEAL cell restores +8 HP")
+	_assert_eq(gc.player_hp, 55, "HEAL cell restores +5 HP")
 
-	# Default +15 HP heal on defeating Floor 0 Boss (STANDARD scenario)
+	# Default +5 HP heal on defeating Floor 0 Boss (STANDARD scenario)
 	gc.current_scenario = "STANDARD"
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
 	gc.boss.boss_shield = 0; gc.boss.hp = 10; gc.player_hp = 60
 	gc.begin_turn(_make_rect(1, 1))
 	gc.place_piece(0, 0, 0)
-	_assert_eq(gc.player_hp, 75, "defeating Floor 0 Boss restores default +15 HP")
+	_assert_eq(gc.player_hp, 65, "defeating Floor 0 Boss restores default +5 HP")
 
-	# Floor 1 clear also heals +15 HP and stacks with campfire Lv.1 (+20 HP = +35 HP)
+	# Floor 1 clear also heals +5 HP and stacks with campfire Lv.1 (+12 HP = +17 HP)
 	gc.tower_plan[1]["scenario"] = "STANDARD"
 	gc.choose_intermission_door("loot")
 	gc.select_draft_relic(gc.pending_draft_options[0])
@@ -137,7 +137,7 @@ func _test_sustain_initial_board_heal_and_floor_heal() -> void:
 	gc.boss.boss_shield = 0; gc.boss.hp = 10; gc.player_hp = 40
 	gc.begin_turn(_make_rect(1, 1))
 	gc.place_piece(0, 0, 0)
-	_assert_eq(gc.player_hp, 75, "Floor 1 clear heals +15 base + +20 campfire = +35 HP")
+	_assert_eq(gc.player_hp, 57, "Floor 1 clear heals +5 base + +12 campfire = +17 HP")
 
 
 func _test_adaptive_heal_low_hp() -> void:
@@ -147,7 +147,7 @@ func _test_adaptive_heal_low_hp() -> void:
 	var heal_pieces: int = 0
 	var support_pieces: int = 0
 	for i in range(rolls):
-		var p: BlockPiece = BlockTemplates.roll_random_piece(rng, {}, 0.45)
+		var p: BlockPiece = BlockTemplates.roll_random_piece(rng, {}, 0.40)
 		var has_h := false; var has_s := false
 		for e in p.cells:
 			var t: int = (e["data"] as CellData).type
@@ -155,8 +155,8 @@ func _test_adaptive_heal_low_hp() -> void:
 			elif t in [CellData.Type.SHIELD, CellData.Type.BOMB, CellData.Type.FREEZE]: has_s = true
 		if has_h: heal_pieces += 1
 		if has_s: support_pieces += 1
-	_assert_eq(support_pieces, rolls, "100% of pieces at HP<=50% have >=1 support cell")
-	_assert_true(heal_pieces >= 120, "adaptive HEAL rate boosted meaningfully at HP<=50%% (got %d/%d)" % [heal_pieces, rolls])
+	_assert_eq(support_pieces, rolls, "100% of pieces at HP<=45% have >=1 support cell")
+	_assert_true(heal_pieces >= 80, "adaptive HEAL rate boosted meaningfully at HP<=45%% (got %d/%d)" % [heal_pieces, rolls])
 
 
 func _test_vampire_fang_relic() -> void:
@@ -164,9 +164,9 @@ func _test_vampire_fang_relic() -> void:
 	var rm := RelicManager.new()
 	rm.add_relic("vampire_fang")
 	_assert_eq(rm.get_vampire_heal([CellData.normal()], 100), 0, "vampire_fang gives 0 without SWORD")
-	_assert_eq(rm.get_vampire_heal([CellData.sword()], 20), 4, "vampire_fang enforces min +4 HP")
-	_assert_eq(rm.get_vampire_heal([CellData.sword()], 100), 10, "vampire_fang heals 10% (100 -> +10 HP)")
-	_assert_eq(rm.get_vampire_heal([CellData.sword()], 300), 15, "vampire_fang enforces max +15 HP cap")
+	_assert_eq(rm.get_vampire_heal([CellData.sword()], 20), 2, "vampire_fang enforces min +2 HP")
+	_assert_eq(rm.get_vampire_heal([CellData.sword()], 100), 6, "vampire_fang heals 6% (100 -> +6 HP)")
+	_assert_eq(rm.get_vampire_heal([CellData.sword()], 300), 10, "vampire_fang enforces max +10 HP cap")
 
 
 func _test_board_preview_badge_and_headless_fx() -> void:
@@ -182,7 +182,7 @@ func _test_board_preview_badge_and_headless_fx() -> void:
 	bv.update_hover_preview(_make_rect(1, 1, CellData.Type.BOMB), 0, 0, 0, GridSeamSlasher.make_uncut_context())
 	var badge: String = bv.get_preview_badge()
 	_assert_true(badge.contains("DMG"), "badge shows DMG (%s)" % badge)
-	_assert_true(badge.contains("+8♥"), "badge includes HEAL from BOMB 3x3 blast (%s)" % badge)
+	_assert_true(badge.contains("+5♥"), "badge includes HEAL from BOMB 3x3 blast (%s)" % badge)
 	_assert_true(badge.contains("+8🛡"), "badge includes SHIELD from BOMB 3x3 blast (%s)" % badge)
 	_assert_true(badge.contains("+1⏳"), "badge includes FREEZE delay (%s)" % badge)
 	fx.spawn_bomb_blast(Vector2(100, 100)); fx.spawn_freeze_burst(Vector2(100, 100))

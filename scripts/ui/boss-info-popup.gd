@@ -14,7 +14,7 @@ const BIOME_TERRAIN_DESC: Dictionary = {
 }
 
 const SCENARIO_DESC: Dictionary = {
-	"BLITZ": "BLITZ (Tốc chiến): Boss 70% HP nhưng đánh nhanh hơn 1 lượt. Hạ trong ≤ 4 lượt: +10 HP & +1 Đạo cụ.",
+	"BLITZ": "BLITZ (Tốc chiến): Boss 70% HP nhưng đánh nhanh hơn 1 lượt. Hạ trong ≤ 4 lượt: +5 HP & +1 Đạo cụ.",
 	"BOUNTY": "BOUNTY (Kho báu): 2 Ô Rương Vàng trên bàn. Ăn sạch trước khi hạ Boss: chọn Cổ vật x2.",
 	"CURSED": "CURSED (Nguyền rủa): Tầng có thêm Biến số Tầng, tăng tỷ lệ rơi nâng cấp Cổ vật.",
 }
