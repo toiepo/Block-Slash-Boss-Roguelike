@@ -45,6 +45,12 @@ func is_defeated() -> bool:
 	return hp <= 0
 
 
+func delay_turn(amount: int) -> int:
+	var added: int = maxi(0, amount)
+	turns_left += added
+	return added
+
+
 func tick_turn() -> Dictionary:
 	turns_left -= 1
 	if turns_left <= 0:
@@ -90,7 +96,7 @@ func deserialize(d: Dictionary) -> void:
 	max_hp = maxi(1, int(d.get("max_hp", base["max_hp"])))
 	hp = clampi(int(d.get("hp", max_hp)), 0, max_hp)
 	attack_interval = maxi(1, int(d.get("attack_interval", base["attack_interval"])))
-	turns_left = clampi(int(d.get("turns_left", attack_interval)), 1, attack_interval)
+	turns_left = maxi(1, int(d.get("turns_left", attack_interval)))
 	attack_dmg = maxi(0, int(d.get("attack_dmg", base["attack_dmg"])))
 	garbage_count = maxi(0, int(d.get("garbage_count", base["garbage_count"])))
 	slam_dmg = maxi(0, int(d.get("slam_dmg", base["slam_dmg"])))

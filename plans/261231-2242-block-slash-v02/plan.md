@@ -21,6 +21,8 @@ Expand the validated MVP v0.1 core loop into a full replayable **3-floor Boss Ro
 |---|---|---|---|
 | **v0.2a: Core Roguelike Run** | [phase-01-v02a-core-roguelike-run.md](./phase-01-v02a-core-roguelike-run.md) | done | `SHIELD`/`HEAL`/`is_steel`/`cut_adjacent`, `CutConstraints`, 3 Boss floors, 14 Relics, Relic Draft popup, Save v2, `run-v02a-tests.gd` |
 | **v0.2b: Mobile Feel & Visual Polish** | [phase-02-v02b-mobile-feel-and-visual-polish.md](./phase-02-v02b-mobile-feel-and-visual-polish.md) | done | Custom Theme/9-slice/Font, `GPUParticles2D`, 2D Shaders, Boss animations, floating DMG numbers, Android Haptics, Main Menu, 3-step Tutorial, custom App Icon, `block-slash-v0.2.apk` |
+| **v0.2.1: Visual Polish** | (pushed `92abf09`) | done | 3 Boss SVG avatars, colored HP/Shield bars, Vietnamese theme font, floor-synced cutting board, menu hierarchy, `block-slash-v0.2.1.apk` |
+| **v0.2.2: Special Cells & Sustain** | (pending review) | done | `BOMB` (3x3 chain BFS) & `FREEZE` (`+2` turn cap), `1 HEAL + 1 SHIELD` initial board, `HEAL +8 HP`, `+15 HP` floor clear heal, Adaptive Heal (`HP <= 50%`), 15th Relic `vampire_fang` (**Nanh Huyết**), Shape Language, multi-stat Ghost Preview, FX/SFX, `run-v022-tests.gd`, `block-slash-v0.2.2.apk` |
 
 ## Core Constraints
 

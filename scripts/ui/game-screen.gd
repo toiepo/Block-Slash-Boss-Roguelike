@@ -148,15 +148,20 @@ func _on_piece_dropped(slot_id: int, _piece: BlockPiece, gx: int, gy: int) -> vo
 	if controller.place_piece(slot_id, gx, gy): sfx.play_place_piece(); haptics.vibrate_place()
 	cutting_board.set_hidden_slot(-1)
 
-func _on_damage_dealt(dmg: int, _bd: Dictionary, rows: Array[int], cols: Array[int]) -> void:
+func _on_damage_dealt(dmg: int, bd: Dictionary, rows: Array[int], cols: Array[int]) -> void:
 	sfx.play_line_clear(controller.combo_streak); haptics.vibrate_line_clear(rows.size() + cols.size(), controller.combo_streak)
 	board_view.flash_cleared_lines(rows, cols); hud_view.play_boss_hit_feedback()
 	var pal: Dictionary = ThemePalette.get_palette(controller.floor_index)
 	var from_pt: Vector2 = board_view.get_clear_center_global(rows, cols)
 	var to_pt: Vector2 = hud_view.get_boss_bar_center_global()
-	fx_controller.spawn_line_clear_burst(from_pt, pal["spark"])
-	fx_controller.spawn_boss_hit_sparks(to_pt, pal["accent"])
+	fx_controller.spawn_line_clear_burst(from_pt, pal["spark"]); fx_controller.spawn_boss_hit_sparks(to_pt, pal["accent"])
 	fx_controller.spawn_floating_damage(from_pt, to_pt, dmg, pal["spark"])
+	var bombs: Array = bd.get("bomb_origins", [])
+	if not bombs.is_empty():
+		sfx.play_bomb_blast()
+		for b_pos in bombs: fx_controller.spawn_bomb_blast(board_view.get_cell_center_global(b_pos))
+	if int(bd.get("freeze_delay", 0)) > 0:
+		sfx.play_freeze_chime(); fx_controller.spawn_freeze_burst(to_pt)
 	hud_view.set_status("+%d DMG!" % dmg)
 
 func _on_boss_attacked(dmg: int, garbage_cells: Array[Vector2i], locked_axis: int) -> void:

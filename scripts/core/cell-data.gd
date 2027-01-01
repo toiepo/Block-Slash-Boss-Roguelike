@@ -11,6 +11,8 @@ enum Type {
 	GARBAGE = 4,
 	SHIELD = 5,
 	HEAL = 6,
+	BOMB = 7,
+	FREEZE = 8,
 }
 
 var type: int = Type.EMPTY
@@ -25,13 +27,15 @@ func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = fal
 
 
 static func _is_valid_type(cell_type: int) -> bool:
-	return cell_type >= Type.EMPTY and cell_type <= Type.HEAL
+	return cell_type >= Type.EMPTY and cell_type <= Type.FREEZE
 
 
 static func base_dmg_for(cell_type: int) -> int:
 	match cell_type:
-		Type.NORMAL, Type.DOUBLE, Type.SHIELD, Type.HEAL:
+		Type.NORMAL, Type.DOUBLE, Type.SHIELD, Type.HEAL, Type.FREEZE:
 			return 5
+		Type.BOMB:
+			return 10
 		Type.SWORD:
 			return 15
 		Type.GARBAGE:
@@ -60,6 +64,14 @@ func is_heal() -> bool:
 	return type == Type.HEAL
 
 
+func is_bomb() -> bool:
+	return type == Type.BOMB
+
+
+func is_freeze() -> bool:
+	return type == Type.FREEZE
+
+
 static func empty() -> CellData:
 	return CellData.new(Type.EMPTY)
 
@@ -86,6 +98,14 @@ static func shield() -> CellData:
 
 static func heal() -> CellData:
 	return CellData.new(Type.HEAL)
+
+
+static func bomb() -> CellData:
+	return CellData.new(Type.BOMB)
+
+
+static func freeze() -> CellData:
+	return CellData.new(Type.FREEZE)
 
 
 static func create(cell_type: int) -> CellData:

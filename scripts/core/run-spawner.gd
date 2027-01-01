@@ -10,7 +10,8 @@ static func pick_piece_with_constraints(
 	relic_manager: RelicManager,
 	rng: RandomNumberGenerator,
 	guarantee_playable: bool,
-	lock_axis: int
+	lock_axis: int,
+	player_hp_ratio: float = 1.0
 ) -> Dictionary:
 	var n: int = BlockTemplates.get_template_count()
 	var scan_count: int = n if guarantee_playable else mini(5, n)
@@ -21,7 +22,7 @@ static func pick_piece_with_constraints(
 	var best_count: int = -1
 
 	for i in range(scan_count):
-		var cand: BlockPiece = BlockTemplates.build_piece((off + i) % n, rng, rates)
+		var cand: BlockPiece = BlockTemplates.build_piece((off + i) % n, rng, rates, player_hp_ratio)
 		var steel_pts: Array[Vector2i] = []
 		if boss.mechanic == "steel_cells":
 			steel_pts = BlockTemplates.apply_steel_cells(cand, rng, rng.randi_range(1, 2))

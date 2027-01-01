@@ -43,12 +43,15 @@ func init_random(rng: RandomNumberGenerator, fill_min: int = 22, fill_max: int =
 	for i in range(Bitboard64.CELL_COUNT): indices.append(i)
 	_shuffle_ints(indices, rng)
 	var target: int = rng.randi_range(fill_min, fill_max)
-	var placed: int = 0
+	var placed_indices: Array[int] = []
 	for idx in indices:
-		if placed >= target: break
+		if placed_indices.size() >= target: break
 		var candidate_board: int = board | (1 << idx)
 		if Bitboard64.get_full_lines(candidate_board)["clear_count"] > 0: continue
-		board = candidate_board; cells[idx] = CellData.normal(); placed += 1
+		board = candidate_board; cells[idx] = CellData.normal(); placed_indices.append(idx)
+	if placed_indices.size() >= 2:
+		cells[placed_indices[0]] = CellData.heal()
+		cells[placed_indices[1]] = CellData.shield()
 
 
 func can_place(piece: BlockPiece, ox: int, oy: int) -> bool:
@@ -63,15 +66,15 @@ func preview_clear(piece: BlockPiece, ox: int, oy: int) -> Dictionary:
 	var piece_mask: int = piece.to_board_mask(ox, oy)
 	var combined_board: int = board | piece_mask
 	var line_info: Dictionary = Bitboard64.get_full_lines(combined_board)
-	var clear_mask: int = int(line_info["clear_mask"])
-	var cleared_cells: Array[CellData] = _collect_cleared_cells(clear_mask, piece, ox, oy)
+	var blast: Dictionary = BombBlastHelper.resolve_cleared(board, cells, piece, ox, oy, int(line_info["clear_mask"]))
 	return {
 		"placed": true,
 		"rows": line_info["rows"],
 		"cols": line_info["cols"],
-		"clear_mask": clear_mask,
+		"clear_mask": int(blast["clear_mask"]),
 		"clear_count": int(line_info["clear_count"]),
-		"cleared_cells": cleared_cells,
+		"cleared_cells": blast["cleared_cells"],
+		"bomb_origins": blast["bomb_origins"],
 	}
 
 
@@ -169,27 +172,9 @@ static func from_dict(d: Dictionary) -> BoardState:
 	return state
 
 
-func _collect_cleared_cells(clear_mask: int, piece: BlockPiece, ox: int, oy: int) -> Array[CellData]:
-	var cleared: Array[CellData] = []
-	if clear_mask == 0:
-		return cleared
-	var piece_lookup: Dictionary = {}
-	for entry in piece.cells:
-		var idx: int = Bitboard64.bit_index(ox + int(entry["x"]), oy + int(entry["y"]))
-		piece_lookup[idx] = entry["data"]
-	for idx in range(Bitboard64.CELL_COUNT):
-		if (clear_mask & (1 << idx)) == 0:
-			continue
-		if piece_lookup.has(idx):
-			var pdata: CellData = piece_lookup[idx]
-			cleared.append(pdata.clone())
-		else:
-			cleared.append(cells[idx].clone())
-	return cleared
-
-
 func _empty_clear_result(placed: bool) -> Dictionary:
 	var rows: Array[int] = []
 	var cols: Array[int] = []
 	var cleared: Array[CellData] = []
-	return {"placed": placed, "rows": rows, "cols": cols, "clear_mask": 0, "clear_count": 0, "cleared_cells": cleared}
+	var origins: Array[Vector2i] = []
+	return {"placed": placed, "rows": rows, "cols": cols, "clear_mask": 0, "clear_count": 0, "cleared_cells": cleared, "bomb_origins": origins}

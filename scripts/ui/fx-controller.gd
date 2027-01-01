@@ -29,6 +29,14 @@ func spawn_slam_dust(global_pos: Vector2) -> void:
 	_spawn_burst(global_pos, Color(0.88, 0.76, 0.62), 16, 180.0, 0.48, 9.0)
 
 
+func spawn_bomb_blast(global_pos: Vector2) -> void:
+	_spawn_burst(global_pos, Color(0.98, 0.45, 0.09), 24, 300.0, 0.46, 10.0)
+
+
+func spawn_freeze_burst(global_pos: Vector2) -> void:
+	_spawn_burst(global_pos, Color(0.13, 0.83, 0.93), 18, 210.0, 0.50, 7.5)
+
+
 func spawn_slash_glow(p0_global: Vector2, p1_global: Vector2, color: Color = Color(1.0, 0.90, 0.35)) -> void:
 	var local_a: Vector2 = p0_global - global_position
 	var local_b: Vector2 = p1_global - global_position

@@ -16,7 +16,9 @@ signal match_ended(victory: bool, stats: Dictionary)
 enum Phase { READY = 0, SLASHED = 1, PIECE_1_PLACED = 2, VICTORY = 3, DEFEAT = 4, RELIC_DRAFT = 5 }
 
 const MAX_PLAYER_HP: int = 100
-const HEAL_CELL_AMOUNT: int = 6
+const HEAL_CELL_AMOUNT: int = 8
+const FLOOR_CLEAR_HEAL: int = 15
+const MAX_FREEZE_DELAY: int = 2
 
 var rng := RandomNumberGenerator.new()
 var board_state := BoardState.new()
@@ -70,15 +72,16 @@ func begin_turn(forced_piece: BlockPiece = null, guarantee_playable: bool = fals
 	phase = Phase.READY; piece_a = null; piece_b = null; placed_a = false; placed_b = false
 	turn_had_clear = false; soft_stuck = false; slash_context = GridSeamSlasher.make_uncut_context()
 	var cur_lock: int = active_constraints.locked_axis if axis_lock_turns > 0 else CutConstraints.AxisLock.NONE
+	var hp_ratio: float = float(player_hp) / float(MAX_PLAYER_HP)
 	if forced_piece != null:
 		root_piece = forced_piece; active_constraints = CutConstraints.new(cur_lock, RunSpawner.collect_steel_coords(forced_piece))
 	else:
-		var rolled: Dictionary = RunSpawner.pick_piece_with_constraints(board_state, boss, relic_manager, rng, guarantee_playable, cur_lock)
+		var rolled: Dictionary = RunSpawner.pick_piece_with_constraints(board_state, boss, relic_manager, rng, guarantee_playable, cur_lock, hp_ratio)
 		root_piece = rolled["piece"]; active_constraints = rolled["constraints"]
 	if forced_piece == null and guarantee_playable:
 		if DeadlockSolver.is_true_deadlock(board_state, root_piece, active_constraints):
 			board_state.clear_3x3(Bitboard64.find_densest_3x3(board_state.board))
-			var re: Dictionary = RunSpawner.pick_piece_with_constraints(board_state, boss, relic_manager, rng, true, cur_lock)
+			var re: Dictionary = RunSpawner.pick_piece_with_constraints(board_state, boss, relic_manager, rng, true, cur_lock, hp_ratio)
 			root_piece = re["piece"]; active_constraints = re["constraints"]
 		_save(); state_changed.emit(); return
 	if DeadlockSolver.is_true_deadlock(board_state, root_piece, active_constraints):
@@ -109,9 +112,13 @@ func place_piece(slot_id: int, gx: int, gy: int) -> bool:
 	var cc: int = int(res["clear_count"])
 	if cc > 0:
 		turn_had_clear = true; combo_streak += 1; max_combo = maxi(max_combo, combo_streak)
-		_apply_clear_effects(res["cleared_cells"])
+		var fx: Dictionary = _apply_clear_effects(res["cleared_cells"])
 		var bd: Dictionary = DamageCalculator.calculate(res["cleared_cells"], cc, combo_streak, ctx, relic_manager.build_damage_modifiers(cc, ctx))
 		var dmg: int = int(bd["final_dmg"]); total_damage_dealt += dmg; boss.apply_damage(dmg)
+		var vamp: int = relic_manager.get_vampire_heal(res["cleared_cells"], dmg)
+		if vamp > 0: player_hp = mini(MAX_PLAYER_HP, player_hp + vamp)
+		bd["bomb_origins"] = res["bomb_origins"]; bd["freeze_delay"] = fx["freeze_delay"]
+		bd["heal_total"] = int(fx["heal_total"]) + vamp; bd["shield_total"] = fx["shield_total"]
 		damage_dealt.emit(dmg, bd, res["rows"], res["cols"])
 	if boss.is_defeated(): _handle_boss_defeated(); return true
 	if slot_id == 0: _advance_after_turn(); return true
@@ -138,17 +145,23 @@ func get_stats() -> Dictionary:
 	}
 func serialize() -> Dictionary: return RunSerializer.serialize_run(self)
 func _handle_boss_defeated() -> void:
-	player_hp = mini(MAX_PLAYER_HP, player_hp + relic_manager.get_boss_kill_heal())
+	var base_heal: int = FLOOR_CLEAR_HEAL if floor_index < BossDatabase.FLOOR_COUNT - 1 else 0
+	player_hp = mini(MAX_PLAYER_HP, player_hp + base_heal + relic_manager.get_boss_kill_heal())
 	if floor_index < BossDatabase.FLOOR_COUNT - 1:
 		phase = Phase.RELIC_DRAFT; pending_draft_options = relic_manager.roll_draft_options(rng, 3)
 		_save(); state_changed.emit(); relic_draft_ready.emit(pending_draft_options.duplicate(), floor_index + 1)
 	else:
 		phase = Phase.VICTORY; save_manager.clear_save(); state_changed.emit(); match_ended.emit(true, get_stats())
-func _apply_clear_effects(cleared_cells: Array[CellData]) -> void:
+func _apply_clear_effects(cleared_cells: Array[CellData]) -> Dictionary:
 	var shield_val: int = relic_manager.get_shield_cell_value()
+	var shield_sum: int = 0; var heal_sum: int = 0; var freeze_cnt: int = 0
 	for cell in cleared_cells:
-		if cell.is_shield(): player_shield += shield_val
-		elif cell.is_heal(): player_hp = mini(MAX_PLAYER_HP, player_hp + HEAL_CELL_AMOUNT)
+		if cell.is_shield(): player_shield += shield_val; shield_sum += shield_val
+		elif cell.is_heal(): player_hp = mini(MAX_PLAYER_HP, player_hp + HEAL_CELL_AMOUNT); heal_sum += HEAL_CELL_AMOUNT
+		elif cell.is_freeze(): freeze_cnt += 1
+	var delay: int = mini(MAX_FREEZE_DELAY, freeze_cnt)
+	if delay > 0: boss.delay_turn(delay)
+	return {"freeze_delay": delay, "heal_total": heal_sum, "shield_total": shield_sum}
 func _apply_player_damage(raw_dmg: int) -> int:
 	var absorbed: int = mini(player_shield, maxi(0, raw_dmg)); player_shield -= absorbed
 	var hp_loss: int = maxi(0, raw_dmg - absorbed); player_hp = maxi(0, player_hp - hp_loss); return hp_loss

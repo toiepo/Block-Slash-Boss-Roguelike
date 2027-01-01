@@ -13,7 +13,9 @@ var _preview_gy: int = -99
 var _preview_valid: bool = false
 var _preview_rows: Array[int] = []
 var _preview_cols: Array[int] = []
+var _preview_clear_mask: int = 0
 var _preview_dmg: int = 0
+var _preview_badge: String = ""
 var _last_cache_key: String = ""
 var _cache_eval_count: int = 0
 
@@ -25,54 +27,21 @@ var _slam_alpha: float = 0.0
 var _palette: Dictionary = ThemePalette.get_palette(0)
 
 
-func apply_palette(palette: Dictionary) -> void:
-	_palette = palette; queue_redraw()
-
-
+func apply_palette(palette: Dictionary) -> void: _palette = palette; queue_redraw()
 func get_cell_center_global(cell: Vector2i) -> Vector2:
-	_recompute_layout_if_needed()
-	return global_position + _grid_rect.position + (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size
-
-
+	_recompute_layout_if_needed(); return global_position + _grid_rect.position + (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size
 func get_clear_center_global(rows: Array[int], cols: Array[int]) -> Vector2:
 	_recompute_layout_if_needed()
-	var cx: float = float(cols[0]) + 0.5 if not cols.is_empty() else 4.0
-	var cy: float = float(rows[0]) + 0.5 if not rows.is_empty() else 4.0
-	return global_position + _grid_rect.position + Vector2(cx, cy) * _cell_size
-
-
-func _ready() -> void:
-	resized.connect(_recompute_layout)
-	_recompute_layout()
-
-
-func set_board_state(state: BoardState) -> void:
-	board_state = state
-	_last_cache_key = ""
-	queue_redraw()
-
-
-func get_cell_size() -> float:
-	if _grid_rect.size.x <= 0.0:
-		_recompute_layout()
-	return _cell_size
-
-
-func get_grid_rect() -> Rect2:
-	if _grid_rect.size.x <= 0.0:
-		_recompute_layout()
-	return _grid_rect
-
-
+	return global_position + _grid_rect.position + Vector2(float(cols[0]) + 0.5 if not cols.is_empty() else 4.0, float(rows[0]) + 0.5 if not rows.is_empty() else 4.0) * _cell_size
+func _ready() -> void: resized.connect(_recompute_layout); _recompute_layout()
+func set_board_state(state: BoardState) -> void: board_state = state; _last_cache_key = ""; queue_redraw()
+func get_cell_size() -> float: _recompute_layout_if_needed(); return _cell_size
+func get_grid_rect() -> Rect2: _recompute_layout_if_needed(); return _grid_rect
 func screen_to_grid_origin(piece_center_global: Vector2, piece: BlockPiece) -> Vector2i:
-	if piece == null:
-		return Vector2i(-99, -99)
+	if piece == null: return Vector2i(-99, -99)
 	_recompute_layout()
-	var local_center: Vector2 = piece_center_global - global_position
-	var rel: Vector2 = (local_center - _grid_rect.position) / _cell_size
-	var ox: int = int(round(rel.x - float(piece.width) * 0.5))
-	var oy: int = int(round(rel.y - float(piece.height) * 0.5))
-	return Vector2i(ox, oy)
+	var rel: Vector2 = ((piece_center_global - global_position) - _grid_rect.position) / _cell_size
+	return Vector2i(int(round(rel.x - float(piece.width) * 0.5)), int(round(rel.y - float(piece.height) * 0.5)))
 
 
 func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int, slash_context: Dictionary, relic_manager: RelicManager = null) -> bool:
@@ -90,28 +59,46 @@ func update_hover_preview(piece: BlockPiece, gx: int, gy: int, combo_streak: int
 	_cache_eval_count += 1
 	_preview_piece = piece; _preview_gx = gx; _preview_gy = gy
 	_preview_valid = board_state.can_place(piece, gx, gy)
-	_preview_rows.clear(); _preview_cols.clear(); _preview_dmg = 0
+	_preview_rows.clear(); _preview_cols.clear(); _preview_clear_mask = 0; _preview_dmg = 0; _preview_badge = ""
 
 	if _preview_valid:
 		var pv: Dictionary = board_state.preview_clear(piece, gx, gy)
-		_preview_rows.assign(pv["rows"]); _preview_cols.assign(pv["cols"])
+		_preview_rows.assign(pv["rows"]); _preview_cols.assign(pv["cols"]); _preview_clear_mask = int(pv["clear_mask"])
 		var cc: int = int(pv["clear_count"])
 		if cc > 0:
 			var mods: Dictionary = relic_manager.build_damage_modifiers(cc, slash_context) if relic_manager != null else {}
 			var dmg_info: Dictionary = DamageCalculator.calculate(pv["cleared_cells"], cc, combo_streak + 1, slash_context, mods)
 			_preview_dmg = int(dmg_info["final_dmg"])
+			_preview_badge = _build_preview_badge(pv["cleared_cells"], _preview_dmg, relic_manager)
 	queue_redraw()
 	return _preview_valid
+
+
+func _build_preview_badge(cleared: Array[CellData], dmg: int, rm: RelicManager) -> String:
+	var shield_val: int = rm.get_shield_cell_value() if rm != null else 8
+	var h_sum: int = 0; var s_sum: int = 0; var f_cnt: int = 0
+	for c in cleared:
+		if c.is_heal(): h_sum += GameController.HEAL_CELL_AMOUNT
+		elif c.is_shield(): s_sum += shield_val
+		elif c.is_freeze(): f_cnt += 1
+	if rm != null: h_sum += rm.get_vampire_heal(cleared, dmg)
+	var parts: Array[String] = ["+%d DMG" % dmg]
+	if h_sum > 0: parts.append("+%d♥" % h_sum)
+	if s_sum > 0: parts.append("+%d🛡" % s_sum)
+	var f_del: int = mini(GameController.MAX_FREEZE_DELAY, f_cnt)
+	if f_del > 0: parts.append("+%d⏳" % f_del)
+	return "  ".join(parts)
 
 
 func clear_hover_preview() -> void:
 	if _preview_piece == null and _last_cache_key.is_empty(): return
 	_preview_piece = null; _preview_gx = -99; _preview_gy = -99; _preview_valid = false
-	_preview_rows.clear(); _preview_cols.clear(); _preview_dmg = 0; _last_cache_key = ""; queue_redraw()
+	_preview_rows.clear(); _preview_cols.clear(); _preview_clear_mask = 0; _preview_dmg = 0; _preview_badge = ""; _last_cache_key = ""; queue_redraw()
 
 func has_valid_preview() -> bool: return _preview_piece != null and _preview_valid
 func get_preview_origin() -> Vector2i: return Vector2i(_preview_gx, _preview_gy)
 func get_preview_dmg() -> int: return _preview_dmg
+func get_preview_badge() -> String: return _preview_badge
 func get_cache_eval_count() -> int: return _cache_eval_count
 
 
@@ -138,7 +125,9 @@ func _draw() -> void:
 			draw_rect(r.grow(-1.5), _palette["tile_a"] if (x + y) % 2 == 0 else _palette["tile_b"], true)
 			if board_state != null:
 				var cdata: CellData = board_state.get_cell(x, y)
-				if not cdata.is_empty(): CellDrawHelper.draw_cell(self, r, cdata, 1.0, _preview_rows.has(y) or _preview_cols.has(x))
+				if not cdata.is_empty():
+					var is_glow: bool = _preview_rows.has(y) or _preview_cols.has(x) or (_preview_clear_mask & (1 << Bitboard64.bit_index(x, y))) != 0
+					CellDrawHelper.draw_cell(self, r, cdata, 1.0, is_glow)
 	_draw_line_overlays(_preview_rows, _preview_cols, Color(0.98, 0.80, 0.08, 0.22))
 	_draw_line_overlays(_flash_rows, _flash_cols, Color(1.0, 0.96, 0.72, _flash_alpha))
 	_draw_ghost_preview()
@@ -164,11 +153,12 @@ func _draw_ghost_preview() -> void:
 		CellDrawHelper.draw_piece(self, _preview_piece, origin_px, _cell_size, 0.52)
 		if _preview_dmg > 0 and ThemeDB.fallback_font != null:
 			var font: Font = ThemeDB.fallback_font
-			var txt := "+%d DMG" % _preview_dmg
-			var sz: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24)
-			var lp := Vector2(origin_px.x + _preview_piece.width * _cell_size * 0.5 - sz.x * 0.5, maxf(24.0, origin_px.y - 10.0))
-			draw_string(font, lp + Vector2(1.5, 1.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0, 0, 0, 0.85))
-			draw_string(font, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.88, 0.25))
+			var txt: String = _preview_badge if not _preview_badge.is_empty() else "+%d DMG" % _preview_dmg
+			var sz: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 21)
+			var lx: float = clampf(origin_px.x + _preview_piece.width * _cell_size * 0.5 - sz.x * 0.5, _grid_rect.position.x + 4.0, maxf(_grid_rect.position.x + 4.0, _grid_rect.end.x - sz.x - 4.0))
+			var lp := Vector2(lx, maxf(24.0, origin_px.y - 10.0))
+			draw_string(font, lp + Vector2(1.5, 1.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0, 0, 0, 0.88))
+			draw_string(font, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(1.0, 0.88, 0.25))
 	else:
 		for entry in _preview_piece.cells:
 			var gx: int = _preview_gx + int(entry["x"])

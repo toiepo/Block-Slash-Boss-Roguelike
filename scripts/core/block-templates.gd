@@ -48,7 +48,7 @@ static func get_template_coords(idx: int) -> Array[Vector2i]:
 	return result
 
 
-static func build_piece(template_idx: int, rng: RandomNumberGenerator, rate_overrides: Dictionary = {}) -> BlockPiece:
+static func build_piece(template_idx: int, rng: RandomNumberGenerator, rate_overrides: Dictionary = {}, player_hp_ratio: float = 1.0) -> BlockPiece:
 	var coords: Array[Vector2i] = get_template_coords(template_idx)
 	if coords.is_empty():
 		return BlockPiece.new()
@@ -75,11 +75,29 @@ static func build_piece(template_idx: int, rng: RandomNumberGenerator, rate_over
 	if rng.randf() < double_chance and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.DOUBLE
 		cursor += 1
+	var low_hp: bool = player_hp_ratio <= 0.50
+	var heal_chance: float = 0.38 if low_hp else 0.20
+	var has_support: bool = false
 	if rng.randf() < 0.25 and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.SHIELD
 		cursor += 1
-	if rng.randf() < 0.20 and cursor < indices.size():
+		has_support = true
+	if rng.randf() < heal_chance and cursor < indices.size():
 		types[indices[cursor]] = CellData.Type.HEAL
+		cursor += 1
+		has_support = true
+	if rng.randf() < 0.18 and cursor < indices.size():
+		types[indices[cursor]] = CellData.Type.BOMB
+		cursor += 1
+		has_support = true
+	if rng.randf() < 0.18 and cursor < indices.size():
+		types[indices[cursor]] = CellData.Type.FREEZE
+		cursor += 1
+		has_support = true
+	if low_hp and not has_support and cursor < indices.size():
+		var support_pool: Array[int] = [CellData.Type.HEAL, CellData.Type.SHIELD, CellData.Type.BOMB, CellData.Type.FREEZE]
+		types[indices[cursor]] = support_pool[rng.randi_range(0, support_pool.size() - 1)]
+		cursor += 1
 
 	var raw_cells: Array[Dictionary] = []
 	for i in range(coords.size()):
@@ -108,9 +126,9 @@ static func apply_steel_cells(piece: BlockPiece, rng: RandomNumberGenerator, cou
 	return marked
 
 
-static func roll_random_piece(rng: RandomNumberGenerator, rate_overrides: Dictionary = {}) -> BlockPiece:
+static func roll_random_piece(rng: RandomNumberGenerator, rate_overrides: Dictionary = {}, player_hp_ratio: float = 1.0) -> BlockPiece:
 	var idx: int = rng.randi_range(0, TEMPLATES.size() - 1)
-	return build_piece(idx, rng, rate_overrides)
+	return build_piece(idx, rng, rate_overrides, player_hp_ratio)
 
 
 static func is_shape_connected(coords: Array[Vector2i]) -> bool:

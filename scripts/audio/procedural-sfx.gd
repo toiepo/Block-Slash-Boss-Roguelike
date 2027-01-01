@@ -56,6 +56,14 @@ func play_boss_hit() -> void:
 	_push_tone(140.0, 52.0, 0.24, 0.36, true)
 
 
+func play_bomb_blast() -> void:
+	_push_tone(185.0, 48.0, 0.28, 0.40, true)
+
+
+func play_freeze_chime() -> void:
+	_push_tone(920.0, 1280.0, 0.22, 0.22, false)
+
+
 func play_victory() -> void:
 	_push_tone(523.25, 1046.5, 0.32, 0.28, false)
 

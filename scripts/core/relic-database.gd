@@ -1,7 +1,7 @@
 class_name RelicDatabase
 extends RefCounted
 
-## Static catalog of all 14 Relics for Block Slash v0.2a.
+## Static catalog of all 15 Relics for Block Slash v0.2.2.
 
 const RELICS: Array[Dictionary] = [
 	{"id": "sharp_blade", "name": "Lưỡi Dao Bén", "icon": "🔪", "desc": "Ô sát vết cắt +6 DMG khi bị ăn."},
@@ -18,6 +18,7 @@ const RELICS: Array[Dictionary] = [
 	{"id": "slam_resist", "name": "Kháng Đập Bàn", "icon": "🪨", "desc": "Giảm 50% DMG đập bàn & giữ ½ Combo."},
 	{"id": "break_cap", "name": "Đột Phá Trần", "icon": "✖", "desc": "Trần x2 nâng lên x32 & tăng tỷ lệ rơi."},
 	{"id": "sacrifice_shard", "name": "Mảnh Vỡ Hi Sinh", "icon": "🗑", "desc": "1 lần/tầng: vứt bỏ 1 mảnh sau khi cắt."},
+	{"id": "vampire_fang", "name": "Nanh Huyết", "icon": "🩸", "desc": "Ăn hàng có ô Kiếm: hồi 10% DMG (min +4, max +15 HP)."},
 ]
 
 

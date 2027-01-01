@@ -90,6 +90,15 @@ func get_boss_kill_heal() -> int:
 	return 20 if has_relic("campfire") else 0
 
 
+func get_vampire_heal(cleared_cells: Array[CellData], final_dmg: int) -> int:
+	if not has_relic("vampire_fang") or final_dmg <= 0:
+		return 0
+	for cell in cleared_cells:
+		if cell != null and cell.type == CellData.Type.SWORD:
+			return clampi(int(round(float(final_dmg) * 0.10)), 4, 15)
+	return 0
+
+
 func get_straight_cut_end_shield(slash_context: Dictionary) -> int:
 	if has_relic("single_slash") and not bool(slash_context.get("was_uncut", false)) and bool(slash_context.get("was_straight_cut", false)):
 		return 6
