@@ -13,13 +13,13 @@ const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
 @onready var forfeit_cut_button: Button = %ForfeitCutButton; @onready var drag_controller: DragDropController = %DragDropController
 @onready var fx_controller: FxController = %FxController; @onready var tutorial_overlay: TutorialOverlay = %TutorialOverlay
 @onready var relic_draft_popup: RelicDraftPopup = %RelicDraftPopup; @onready var intermission_popup: IntermissionPopup = %IntermissionPopup
-@onready var result_popup: ResultPopup = %ResultPopup; @onready var sfx: ProceduralSfx = %ProceduralSfx
+@onready var result_popup: ResultPopup = %ResultPopup; @onready var boss_info_popup: BossInfoPopup = %BossInfoPopup; @onready var sfx: ProceduralSfx = %ProceduralSfx
 
 var controller := GameController.new()
 var _endless_bridge: EndlessScreenBridge = null
 var _is_endless: bool = false
 var haptics := HapticsManager.new(true)
-var _last_floor_themed: int = -1
+var _last_floor_themed: int = -1; var _last_floor_intro_shown: int = -1
 var _last_turn_seen: int = 1
 
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager, undo_cut_button, forfeit_cut_button)
 		_endless_bridge.start(fresh); return
 	drag_controller.relic_manager = controller.relic_manager
-	hud_view.mute_toggled.connect(_on_mute_toggled); hud_view.restart_requested.connect(_on_restart_requested); hud_view.menu_requested.connect(_on_menu_requested)
+	hud_view.mute_toggled.connect(_on_mute_toggled); hud_view.restart_requested.connect(_on_restart_requested); hud_view.menu_requested.connect(_on_menu_requested); hud_view.boss_info_requested.connect(_on_boss_info_requested)
 	relic_draft_popup.relic_selected.connect(_on_relic_selected); intermission_popup.choice_selected.connect(_on_intermission_choice)
 	cutting_board.cut_completed.connect(_on_cut_completed); cutting_board.piece_drag_started.connect(_on_piece_drag_started); cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
 	drag_controller.piece_dropped.connect(_on_piece_dropped); drag_controller.drag_cancelled.connect(_on_drag_cancelled)
@@ -74,6 +74,9 @@ func _sync_all_views() -> void:
 	if controller.turn_count > _last_turn_seen:
 		_last_turn_seen = controller.turn_count
 		tutorial_overlay.on_turn_done()
+	if not _is_endless and controller.phase == GameController.Phase.READY and controller.floor_turns_elapsed == 0 and controller.floor_index != _last_floor_intro_shown:
+		_last_floor_intro_shown = controller.floor_index
+		if not tutorial_overlay.visible: boss_info_popup.show_boss_info(controller, true)
 
 
 func _apply_floor_theme(f_idx: int) -> void:
@@ -186,8 +189,9 @@ func _on_tutorial_finished() -> void: controller.save_manager.save_tutorial_comp
 func _on_mute_toggled(muted: bool) -> void: sfx.set_muted(muted); controller.save_manager.save_muted(muted)
 func _on_menu_requested() -> void:
 	if is_inside_tree(): get_tree().change_scene_to_file(MENU_SCENE_PATH)
+func _on_boss_info_requested() -> void: boss_info_popup.show_boss_info(controller, false)
 func _on_restart_requested() -> void:
 	if _is_endless and _endless_bridge != null: _endless_bridge.restart(); return
-	relic_draft_popup.hide_popup(); intermission_popup.hide_popup(); result_popup.hide_popup()
-	_last_floor_themed = -1; _last_turn_seen = 1
+	boss_info_popup.hide_popup(); relic_draft_popup.hide_popup(); intermission_popup.hide_popup(); result_popup.hide_popup()
+	_last_floor_themed = -1; _last_floor_intro_shown = -1; _last_turn_seen = 1
 	controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")

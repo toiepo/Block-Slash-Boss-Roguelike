@@ -6,6 +6,7 @@ extends PanelContainer
 signal mute_toggled(muted: bool)
 signal restart_requested()
 signal menu_requested()
+signal boss_info_requested()
 
 @onready var boss_avatar_frame: PanelContainer = %BossAvatarFrame
 @onready var boss_avatar: TextureRect = %BossAvatar
@@ -20,6 +21,7 @@ signal menu_requested()
 @onready var shield_bar: ProgressBar = %ShieldBar
 @onready var status_label: Label = %StatusLabel
 @onready var relic_bar: RelicBarView = %RelicBarView
+@onready var boss_info_button: Button = %BossInfoButton
 @onready var menu_button: Button = %MenuButton
 @onready var mute_button: Button = %MuteButton
 @onready var restart_button: Button = %RestartButton
@@ -39,8 +41,12 @@ func _ready() -> void:
 	mute_button.pressed.connect(_on_mute_pressed)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	if menu_button != null: menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	if boss_info_button != null: boss_info_button.pressed.connect(func() -> void: boss_info_requested.emit())
 	_base_pos_x = position.x
-	if boss_avatar_frame != null: _avatar_base_x = boss_avatar_frame.position.x
+	if boss_avatar_frame != null:
+		_avatar_base_x = boss_avatar_frame.position.x
+		boss_avatar_frame.mouse_filter = Control.MOUSE_FILTER_STOP
+		boss_avatar_frame.gui_input.connect(_on_avatar_gui_input)
 	_init_bar_styles()
 
 
@@ -161,3 +167,8 @@ func play_player_hit_feedback() -> void:
 
 func _on_mute_pressed() -> void:
 	_is_muted = not _is_muted; mute_button.text = "🔇" if _is_muted else "🔊"; mute_toggled.emit(_is_muted)
+
+
+func _on_avatar_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		boss_info_requested.emit()

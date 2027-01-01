@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/ui/endless-hud-view.gd" id="13_ehud"]
 [ext_resource type="Script" path="res://scripts/ui/intermission-popup.gd" id="14_intm"]
 [ext_resource type="Script" path="res://scripts/ui/ambient-backdrop.gd" id="15_amb"]
+[ext_resource type="Script" path="res://scripts/ui/boss-info-popup.gd" id="16_binfo"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -118,6 +119,13 @@ theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 20
 text = "T1/3 • Stone Golem  550/550"
+
+[node name="BossInfoButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/TopSplit/BossInfoCol/BossRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "ⓘ"
 
 [node name="MenuButton" type="Button" parent="MainLayout/TopHud/HudMargin/HudVBox/TopSplit/BossInfoCol/BossRow"]
 unique_name_in_owner = true
@@ -383,6 +391,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("14_intm")
+
+[node name="BossInfoPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("16_binfo")
 
 [node name="ResultPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true
