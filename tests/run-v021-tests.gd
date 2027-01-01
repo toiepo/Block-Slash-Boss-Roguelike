@@ -64,6 +64,8 @@ func _test_hud_colored_bars_and_shield() -> void:
 	gs.controller.save_manager = SaveManager.new(TMP_SAVE, TMP_SETTINGS)
 	root.add_child(gs)
 	await process_frame
+	gs.controller.boss.boss_shield = 0
+	gs.hud_view.update_state(gs.controller)
 
 	var boss_fill := gs.hud_view.boss_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	var player_fill := gs.hud_view.player_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat

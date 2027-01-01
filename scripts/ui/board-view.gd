@@ -4,6 +4,7 @@ extends Control
 ## Custom-drawn 8x8 puzzle board with cached Ghost Preview, line highlights, and slam flashes.
 
 var board_state: BoardState = null
+var terrain_grid: TerrainGrid = null
 var endless_mode: bool = false
 var _grid_rect := Rect2()
 var _cell_size: float = 64.0
@@ -130,9 +131,13 @@ func _draw() -> void:
 		for x in range(Bitboard64.BOARD_SIZE):
 			var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
 			draw_rect(r.grow(-1.5), _palette["tile_a"] if (x + y) % 2 == 0 else _palette["tile_b"], true)
+	if terrain_grid != null: TerrainDrawHelper.draw_terrain(self, terrain_grid, _grid_rect, _cell_size)
+	for y in range(Bitboard64.BOARD_SIZE):
+		for x in range(Bitboard64.BOARD_SIZE):
 			if board_state != null:
 				var cdata: CellData = board_state.get_cell(x, y)
 				if not cdata.is_empty():
+					var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
 					var is_glow: bool = _preview_rows.has(y) or _preview_cols.has(x) or (_preview_clear_mask & (1 << Bitboard64.bit_index(x, y))) != 0
 					CellDrawHelper.draw_cell(self, r, cdata, 1.0, is_glow)
 	_draw_line_overlays(_preview_rows, _preview_cols, Color(0.98, 0.80, 0.08, 0.22))

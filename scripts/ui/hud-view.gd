@@ -1,17 +1,11 @@
 class_name HudView
 extends PanelContainer
 
-## Compact Top HUD with Boss SVG avatar, colored HP/Shield bars, Boss Intent pill, Relics, and Menu/Mute/Restart.
+## Compact Top HUD with dynamic 12-Boss SVG avatars, Boss Shield, Phase 2 tag, colored HP/Shield bars, and Relics.
 
 signal mute_toggled(muted: bool)
 signal restart_requested()
 signal menu_requested()
-
-const BOSS_AVATARS: Array[Texture2D] = [
-	preload("res://assets/boss-stone-golem.svg"),
-	preload("res://assets/boss-frost-warden.svg"),
-	preload("res://assets/boss-ironclad.svg"),
-]
 
 @onready var boss_avatar_frame: PanelContainer = %BossAvatarFrame
 @onready var boss_avatar: TextureRect = %BossAvatar
@@ -37,16 +31,16 @@ var _base_pos_x: float = 0.0
 var _avatar_base_x: float = 0.0
 var _is_muted: bool = false
 var _last_hp_color := Color.TRANSPARENT
+var _avatar_cache: Dictionary = {}
+var _last_svg_path: String = ""
 
 
 func _ready() -> void:
 	mute_button.pressed.connect(_on_mute_pressed)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
-	if menu_button != null:
-		menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	if menu_button != null: menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	_base_pos_x = position.x
-	if boss_avatar_frame != null:
-		_avatar_base_x = boss_avatar_frame.position.x
+	if boss_avatar_frame != null: _avatar_base_x = boss_avatar_frame.position.x
 	_init_bar_styles()
 
 
@@ -62,8 +56,7 @@ func _init_bar_styles() -> void:
 
 
 func set_muted(muted: bool) -> void:
-	_is_muted = muted
-	mute_button.text = "🔇" if _is_muted else "🔊"
+	_is_muted = muted; mute_button.text = "🔇" if _is_muted else "🔊"
 
 
 func set_status(text: String) -> void:
@@ -78,27 +71,29 @@ func apply_palette(palette: Dictionary) -> void:
 
 
 func get_boss_bar_center_global() -> Vector2:
-	if boss_avatar_frame != null:
-		return boss_avatar_frame.global_position + boss_avatar_frame.size * 0.5
+	if boss_avatar_frame != null: return boss_avatar_frame.global_position + boss_avatar_frame.size * 0.5
 	return boss_hp_bar.global_position + boss_hp_bar.size * 0.5
 
 
 func update_state(controller: GameController) -> void:
-	if controller == null:
-		return
+	if controller == null: return
 	var b: BossController = controller.boss
-	var f_idx: int = clampi(controller.floor_index, 0, BOSS_AVATARS.size() - 1)
-	if boss_avatar != null and boss_avatar.texture != BOSS_AVATARS[f_idx]:
-		boss_avatar.texture = BOSS_AVATARS[f_idx]
+	_apply_boss_avatar(b.svg_path)
 
 	boss_hp_bar.max_value = b.max_hp
-	if _boss_hp_tween != null and _boss_hp_tween.is_valid():
-		_boss_hp_tween.kill()
+	if _boss_hp_tween != null and _boss_hp_tween.is_valid(): _boss_hp_tween.kill()
 	_boss_hp_tween = create_tween()
 	_boss_hp_tween.tween_property(boss_hp_bar, "value", float(b.hp), 0.18)
 
-	boss_hp_label.text = "T%d/%d • %s  %d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, b.boss_name, b.hp, b.max_hp]
-	boss_intent_label.text = b.get_intent_text()
+	var floor_tag: String = ("T%d ∞" % (controller.floor_index + 1)) if controller.overdrive_mode else ("T%d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT])
+	var scen_tag: String = (" [%s]" % controller.current_scenario) if controller.current_scenario != "STANDARD" else ""
+	var phase_tag: String = " [PHA 2 • NỔI GIẬN]" if (b.boss_phase >= 2 and controller.floor_index == 9) else (" [PHA 2]" if b.boss_phase >= 2 else "")
+	var bsh_tag: String = ("  🛡%d" % b.boss_shield) if b.boss_shield > 0 else ""
+	boss_hp_label.text = "%s%s • %s%s  %d/%d%s" % [floor_tag, scen_tag, b.boss_name, phase_tag, b.hp, b.max_hp, bsh_tag]
+	var bar_col: Color = ThemePalette.COLOR_BOSS_SHIELD if b.boss_shield > 0 else ThemePalette.COLOR_BOSS_HP
+	boss_hp_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(bar_col, 6))
+
+	boss_intent_label.text = b.get_intent_text(controller.board_state)
 	var urgent: bool = b.turns_left == 1
 	boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36) if urgent else Color(1.0, 0.84, 0.32))
 	if boss_intent_box != null:
@@ -106,27 +101,34 @@ func update_state(controller: GameController) -> void:
 		var ibd := Color(0.96, 0.28, 0.30, 0.95) if urgent else Color(0.96, 0.72, 0.18, 0.65)
 		boss_intent_box.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(ibg, ibd, 8, 2 if urgent else 1))
 
-	player_hp_bar.max_value = GameController.MAX_PLAYER_HP
+	player_hp_bar.max_value = controller.max_player_hp
 	player_hp_bar.value = controller.player_hp
-	var hp_ratio: float = float(controller.player_hp) / float(GameController.MAX_PLAYER_HP)
+	var hp_ratio: float = float(controller.player_hp) / float(maxi(1, controller.max_player_hp))
 	var target_hp_col: Color = ThemePalette.player_hp_color(hp_ratio)
 	if target_hp_col != _last_hp_color:
 		_last_hp_color = target_hp_col
 		player_hp_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(target_hp_col, 6))
 
-	player_hp_label.text = "HP %d/%d" % [controller.player_hp, GameController.MAX_PLAYER_HP]
+	player_hp_label.text = "HP %d/%d" % [controller.player_hp, controller.max_player_hp]
 	var has_sh: bool = controller.player_shield > 0
 	if shield_badge_label != null:
-		shield_badge_label.visible = has_sh
-		shield_badge_label.text = "🛡 +%d" % controller.player_shield
+		shield_badge_label.visible = has_sh; shield_badge_label.text = "🛡 +%d" % controller.player_shield
 	if shield_bar != null:
-		shield_bar.visible = has_sh
-		shield_bar.max_value = maxi(40, controller.player_shield)
-		shield_bar.value = controller.player_shield
+		shield_bar.visible = has_sh; shield_bar.max_value = maxi(40, controller.player_shield); shield_bar.value = controller.player_shield
 
 	combo_label.text = "COMBO x%d" % controller.combo_streak if controller.combo_streak > 0 else "COMBO -"
-	if relic_bar != null:
-		relic_bar.set_owned_relics(controller.relic_manager.owned_ids)
+	if controller.intro_quote_active and not b.intro_quote.is_empty():
+		status_label.text = "\"%s\"" % b.intro_quote
+	if relic_bar != null: relic_bar.set_owned_relics(controller.relic_manager.owned_ids, controller.relic_manager.relic_levels)
+
+
+func _apply_boss_avatar(path: String) -> void:
+	if boss_avatar == null or path == _last_svg_path: return
+	_last_svg_path = path
+	if not _avatar_cache.has(path):
+		var res: Resource = load(path)
+		if res is Texture2D: _avatar_cache[path] = res
+	if _avatar_cache.has(path): boss_avatar.texture = _avatar_cache[path]
 
 
 func play_boss_hit_feedback() -> void:
@@ -134,8 +136,7 @@ func play_boss_hit_feedback() -> void:
 		boss_avatar_frame.modulate = Color(2.2, 2.2, 2.2)
 		create_tween().tween_property(boss_avatar_frame, "modulate", Color.WHITE, 0.18)
 		if _avatar_shake_tween != null and _avatar_shake_tween.is_valid():
-			_avatar_shake_tween.kill()
-			boss_avatar_frame.position.x = _avatar_base_x
+			_avatar_shake_tween.kill(); boss_avatar_frame.position.x = _avatar_base_x
 		_avatar_base_x = boss_avatar_frame.position.x
 		_avatar_shake_tween = create_tween()
 		_avatar_shake_tween.tween_property(boss_avatar_frame, "position:x", _avatar_base_x + 6.0, 0.035)
@@ -149,8 +150,7 @@ func play_player_hit_feedback() -> void:
 	modulate = Color(1.0, 0.55, 0.55)
 	create_tween().tween_property(self, "modulate", Color.WHITE, 0.25)
 	if _shake_tween != null and _shake_tween.is_valid():
-		_shake_tween.kill()
-		position.x = _base_pos_x
+		_shake_tween.kill(); position.x = _base_pos_x
 	_base_pos_x = position.x
 	_shake_tween = create_tween()
 	_shake_tween.tween_property(self, "position:x", _base_pos_x + 8.0, 0.04)
@@ -160,6 +160,4 @@ func play_player_hit_feedback() -> void:
 
 
 func _on_mute_pressed() -> void:
-	_is_muted = not _is_muted
-	mute_button.text = "🔇" if _is_muted else "🔊"
-	mute_toggled.emit(_is_muted)
+	_is_muted = not _is_muted; mute_button.text = "🔇" if _is_muted else "🔊"; mute_toggled.emit(_is_muted)

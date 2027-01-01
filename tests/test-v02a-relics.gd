@@ -72,6 +72,7 @@ static func run_all(assert_true: Callable, assert_eq: Callable, make_gc: Callabl
 
 	# 12. slam_resist: 50% slam DMG and keeps floor(combo / 2)
 	var gc_sr: GameController = make_gc.call(103)
+	gc_sr.boss.slam_dmg = 20
 	gc_sr.relic_manager.add_relic("slam_resist"); gc_sr.player_hp = 100; gc_sr.combo_streak = 5
 	gc_sr.board_state.clear_all()
 	for y in range(8):

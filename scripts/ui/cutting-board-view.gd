@@ -39,11 +39,6 @@ func set_root_piece(piece: BlockPiece) -> void:
 	placed_a = false; placed_b = false; hidden_slot = -1; soft_stuck = false
 	discard_mode = false; mode = Mode.WHOLE; _slash_input.reset(); _compute_layout(); queue_redraw()
 
-func undo_to_whole() -> void:
-	if mode != Mode.SPLIT or placed_a or placed_b: return
-	mode = Mode.WHOLE; piece_a = null; piece_b = null; soft_stuck = false
-	discard_mode = false; hidden_slot = -1; _slash_input.reset(); _compute_layout(); queue_redraw()
-
 func mark_slot_placed(slot_id: int) -> void:
 	if slot_id == 1: placed_a = true
 	elif slot_id == 2: placed_b = true

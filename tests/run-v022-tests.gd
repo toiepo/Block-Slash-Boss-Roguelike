@@ -39,6 +39,7 @@ func _make_gc(seed_val: int = 300) -> GameController:
 
 func _test_bomb_3x3_garbage_and_no_duplicates() -> void:
 	var gc := _make_gc(301)
+	gc.start_new_run(301, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	for x in range(1, 8):
 		gc.board_state.set_cell(x, 0, CellData.normal())
@@ -78,6 +79,7 @@ func _test_bomb_chain_explosion_no_infinite_loop() -> void:
 
 func _test_freeze_delay_cap_and_persistence() -> void:
 	var gc := _make_gc(302)
+	gc.start_new_run(302, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	for x in range(3, 8):
 		gc.board_state.set_cell(x, 0, CellData.normal())
@@ -107,6 +109,7 @@ func _test_sustain_initial_board_heal_and_floor_heal() -> void:
 	_assert_eq(shields, 1, "initial board has exactly 1 SHIELD cell")
 
 	var gc := _make_gc(303)
+	gc.start_new_run(303, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
 	gc.player_hp = 50
@@ -114,20 +117,24 @@ func _test_sustain_initial_board_heal_and_floor_heal() -> void:
 	gc.place_piece(0, 0, 0)
 	_assert_eq(gc.player_hp, 58, "HEAL cell restores +8 HP")
 
-	# Default +15 HP heal on defeating Floor 0 Boss
+	# Default +15 HP heal on defeating Floor 0 Boss (STANDARD scenario)
+	gc.current_scenario = "STANDARD"
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
-	gc.boss.hp = 10; gc.player_hp = 60
+	gc.boss.boss_shield = 0; gc.boss.hp = 10; gc.player_hp = 60
 	gc.begin_turn(_make_rect(1, 1))
 	gc.place_piece(0, 0, 0)
 	_assert_eq(gc.player_hp, 75, "defeating Floor 0 Boss restores default +15 HP")
 
-	# Floor 1 clear also heals +15 HP and stacks with campfire (+20 HP = +35 HP)
-	gc.relic_manager.add_relic("campfire")
+	# Floor 1 clear also heals +15 HP and stacks with campfire Lv.1 (+20 HP = +35 HP)
+	gc.tower_plan[1]["scenario"] = "STANDARD"
+	gc.choose_intermission_door("loot")
 	gc.select_draft_relic(gc.pending_draft_options[0])
+	gc.relic_manager.relic_levels["campfire"] = 1
+	if not gc.relic_manager.owned_ids.has("campfire"): gc.relic_manager.owned_ids.append("campfire")
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
-	gc.boss.hp = 10; gc.player_hp = 40
+	gc.boss.boss_shield = 0; gc.boss.hp = 10; gc.player_hp = 40
 	gc.begin_turn(_make_rect(1, 1))
 	gc.place_piece(0, 0, 0)
 	_assert_eq(gc.player_hp, 75, "Floor 1 clear heals +15 base + +20 campfire = +35 HP")

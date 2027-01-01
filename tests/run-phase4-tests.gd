@@ -54,6 +54,7 @@ func _make_gc(seed_val: int = 11) -> GameController:
 
 func _test_boss_normal_attack_3_turns() -> void:
 	var gc := _make_gc(21)
+	gc.start_new_run(21, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	var attacked := {"count": 0, "dmg": 0, "garbage": 0}
 	gc.boss_attacked.connect(func(dmg: int, cells: Array[Vector2i], _lock: int) -> void:
@@ -73,6 +74,7 @@ func _test_boss_normal_attack_3_turns() -> void:
 
 func _test_no_double_hit_after_boss_attack() -> void:
 	var gc := _make_gc(77)
+	gc.start_new_run(77, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	for y in range(8):
 		for x in range(8):
@@ -98,7 +100,8 @@ func _test_victory_priority_over_mid_turn_stuck() -> void:
 			if (x + y) % 2 == 0:
 				gc.board_state.set_cell(x, y, CellData.normal())
 	gc.floor_index = BossDatabase.FLOOR_COUNT - 1
-	gc.boss.hp = 10  # One line clear kills final Boss (Ironclad)
+	gc.boss.boss_shield = 0
+	gc.boss.hp = 10  # One line clear kills final Boss
 	var flags := {"mid_stuck": false, "victory": false}
 	gc.mid_turn_stuck_triggered.connect(func(_r: BlockPiece) -> void: flags["mid_stuck"] = true)
 	gc.match_ended.connect(func(v: bool, _s: Dictionary) -> void: flags["victory"] = v)
@@ -112,6 +115,7 @@ func _test_victory_priority_over_mid_turn_stuck() -> void:
 
 func _test_defeat_from_boss_attack_and_slam() -> void:
 	var gc1 := _make_gc(44)
+	gc1.start_new_run(44, BossDatabase.get_boss_config("stone_golem"))
 	gc1.board_state.clear_all()
 	gc1.player_hp = 15
 	gc1.boss.turns_left = 1
@@ -123,6 +127,7 @@ func _test_defeat_from_boss_attack_and_slam() -> void:
 	_assert_eq(gc1.player_hp, 0, "player HP clamped at 0")
 
 	var gc2 := _make_gc(55)
+	gc2.start_new_run(55, BossDatabase.get_boss_config("stone_golem"))
 	gc2.board_state.clear_all()
 	for y in range(8):
 		for x in range(8):
@@ -138,6 +143,7 @@ func _test_defeat_from_boss_attack_and_slam() -> void:
 
 func _test_autosave_round_trip_and_corruption() -> void:
 	var gc := _make_gc(66)
+	gc.start_new_run(66, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all(); gc.board_state.set_cell(0, 0, CellData.sword())
 	gc.boss.hp = 420; gc.player_hp = 77; gc.combo_streak = 2; gc.turn_count = 4
 	gc.begin_turn(_make_rect(3, 2))

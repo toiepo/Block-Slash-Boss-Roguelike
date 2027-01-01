@@ -81,6 +81,9 @@ static func draw_cell(canvas: CanvasItem, rect: Rect2, cell_data: CellData, alph
 
 	if cell_data.is_steel:
 		_draw_steel_rivets(canvas, inner, alpha)
+	elif cell_data.is_frostbitten:
+		canvas.draw_rect(inner, Color(0.72, 0.90, 1.0, 0.42 * alpha), true)
+		canvas.draw_line(inner.position + Vector2(5, 5), inner.end - Vector2(5, 5), Color(0.92, 0.98, 1.0, 0.85 * alpha), 2.0)
 	elif cell_data.cut_adjacent:
 		var glint := Color(1.0, 0.96, 0.65, 0.85 * alpha)
 		canvas.draw_circle(inner.position + Vector2(inner.size.x - 6.0, 6.0), 3.0, glint)

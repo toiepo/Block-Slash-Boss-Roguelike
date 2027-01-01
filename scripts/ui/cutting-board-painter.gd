@@ -71,7 +71,7 @@ static func draw_split_mode(view: CuttingBoardView, font: Font) -> void:
 	if not view.placed_b and view.hidden_slot != 2 and view.piece_b != null:
 		CellDrawHelper.draw_piece(view, view.piece_b, view._slot_b_origin, view._slot_cell_px)
 	if font != null:
-		var msg := "CHỌN MẢNH ĐỂ VỨT BỎ (1 LẦN/TẦNG)" if view.discard_mode else ("Cắt kiểu này không đặt đủ 2 mảnh — Bấm ↩" if view.soft_stuck else "KÉO TỪNG MẢNH LÊN BÀN CỜ 8x8")
+		var msg := "CHỌN MẢNH ĐỂ VỨT BỎ (1 LẦN/TẦNG)" if view.discard_mode else ("CẢNH BÁO: KHÔNG ĐẶT ĐỦ 2 MẢNH!" if view.soft_stuck else "KÉO TỪNG MẢNH LÊN BÀN CỜ 8x8")
 		var col: Color = Color(1.0, 0.42, 0.36) if view.discard_mode else (Color(1.0, 0.76, 0.22) if view.soft_stuck else pal["cut_hint_color"])
 		view.draw_string(font, Vector2(18.0, 24.0), msg, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 134.0, 16, col)
 

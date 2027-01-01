@@ -70,11 +70,10 @@ func apply_cut(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	if phase != Phase.READY or pa == null or pb == null: return
 	piece_a = pa; piece_b = pb; placed_a = false; placed_b = false; slash_context = ctx
 	soft_stuck = not DeadlockSolver.is_split_playable(board_state, pa, pb)
-	phase = Phase.SLASHED; _save(); state_changed.emit()
-func undo_cut() -> bool:
-	if phase != Phase.SLASHED or placed_a or placed_b: return false
-	phase = Phase.READY; piece_a = null; piece_b = null; soft_stuck = false
-	slash_context = GridSeamSlasher.make_uncut_context(); _save(); state_changed.emit(); return true
+	phase = Phase.SLASHED
+	if not DeadlockSolver.can_place_single(board_state.board, pa) and not DeadlockSolver.can_place_single(board_state.board, pb):
+		_end_game_over("bad_cut"); return
+	_save(); state_changed.emit()
 
 
 func place_piece(slot_id: int, gx: int, gy: int) -> bool:

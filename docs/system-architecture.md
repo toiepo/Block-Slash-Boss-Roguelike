@@ -1,6 +1,6 @@
 # Block Slash — Kiến trúc Hệ thống & Thuật toán
 
-Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.3 — Dual-Mode: Endless + Boss Challenge)**.
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.4a — Data-Driven 6 Vùng Đất, 22 Boss, TerrainGrid & Dual-Mode Endless)**.
 
 ---
 
@@ -112,6 +112,30 @@ Block_Slash_Boss_Roguelike/
   * `fx-controller.gd` — số điểm bay 3 cấp (`< 1,000` trắng, `1,000–4,999` vàng, `>= 5,000` / `ALL CLEAR` cam-đỏ + nhãn khen) & burst Kỷ lục mới.
   * `result-popup.gd` — thêm `show_endless_result()` giữ cooldown `0.7s`.
   * `cell-draw-helper.gd` — 6 bảng màu tươi sáng cho gạch `NORMAL` theo `color_variant` (variant `0` giữ nguyên Teal cho Boss Challenge).
+
+### Bổ sung mới trong v0.4.0 (Boss Tower Expansion)
+* **12 Boss & 9 SVG mới (`assets/boss-*.svg`):** `stone_golem`, `ember_stalker` (nhịp 2 lượt), `rift_crawler` (rác tâm 4x4), `crystal_golem` (Giáp Boss), `frost_warden` (khóa trục), `void_weaver` (`forbid_straight`), `plague_maw` (hồi máu khi trượt), `mirror_phantom` (gương 50%/125%), `ironclad` (ô Thép), `magma_core` (+3 DMG/Đá), `obsidian_overlord` (2 Pha), `abyssal_architect` (2 Pha + cấm 0-cắt).
+* **Core (`scripts/core/`):**
+  * `tower-generator.gd` — sinh tháp T1–T10 không trùng Boss trong Chương + Overdrive T11+ (`1.3x` HP/tầng, 2 Biến số).
+  * `boss-mechanics-helper.gd` — toàn bộ hook cơ chế 12 Boss & 4 Biến số (`iron_plating`, `ruined_board`, `blood_frenzy`, `frost_wall`).
+  * `tower-flow-helper.gd` — luồng Trùm Chương, Chọn 2 Cửa (Chiến Lợi Phẩm / Trạm Nghỉ & Lò Rèn), xem trước Boss kế tiếp, Overdrive.
+  * `relic-manager.gd` — nâng cấp Cổ vật `Lv.1 → Lv.3` + cộng cường hóa Lò Rèn (`forge_sword`/`forge_shield`/`forge_rates`).
+  * `cut-constraints.gd` / `grid-seam-slasher.gd` / `deadlock-solver.gd` — bổ sung `forbid_straight` & `forbid_uncut` có fast-path (`Void Weaver` benchmark: `3.641 ms`/spawn).
+  * `save-manager.gd` — tách `BOSS_SAVE_VERSION = 3` (lưu `tower_plan`, `relic_levels`, `forge_bonuses`, `pending_intermission`) và giữ nguyên `ENDLESS_SAVE_VERSION = 2`. Thêm `boss_best_floor`.
+* **UI (`scripts/ui/`):**
+  * `intermission-popup.gd` — modal 2 cửa sau tầng thường kèm xem trước Boss tiếp theo & cooldown `0.5s`.
+  * `hud-view.gd` / `relic-bar-view.gd` / `relic-draft-popup.gd` / `result-popup.gd` / `theme-palette.gd` — Giáp Boss, `[PHA 2]`, badge cấp Cổ vật `2/3`, tag `[NÂNG CẤP Lv.2/3]`, theme Chương 4 (*Obsidian Sanctum*), nút **Leo tiếp Vô Hạn (Tầng 11+)**.
+
+### Nâng cấp Data-Driven v0.4a (6 Vùng Đất, 22 Boss, TerrainGrid & 3-Layer Visuals)
+* **Dữ liệu thuần (`res://data/`):** `biomes.json` (6 Vùng đất + `obsidian_spire`), `bosses.json` (**22 Boss** kèm `intro_quote` & ID SVG riêng).
+* **Core (`scripts/core/`):**
+  * `run-director.gd` — sinh Run theo `run_seed`: bốc **3/6 Vùng đất** + **1/4 Trùm Cuối**, không trùng Boss/Vùng đất, Kịch bản Tầng (`STANDARD`/`BLITZ`/`BOUNTY`/`CURSED`), Overdrive `T11+`.
+  * `terrain-grid.gd` — lớp địa hình 8x8 tách biệt khỏi `Bitboard64`: `CRACKED_STONE`, `FROST_TILE`, `FORGE_TILE`, `SPORE_TILE`, `QUICKSAND`, `VOID_PORTAL`, `GOLD_CHEST` (`BOUNTY`).
+  * `boss-mechanics-helper.gd` — toàn bộ hook cho 22 Boss (thêm *Quake Titan*, *Glacier Hag* `is_frostbitten`, *Spore Hydra*, *Blight Leech*, *Sand Wraith*, *Dune Colossus*, *Mirage Sphinx*, *Null Sentinel*, *Chrono Lich*, *Apex Amalgam*).
+  * Giáp Boss có trần & nạp xen kẽ mỗi 2 đòn; gỡ bỏ hoàn toàn Undo Cut (cắt kẹt cả 2 mảnh kích hoạt `bad_cut`).
+* **UI (`scripts/ui/`):**
+  * `ambient-backdrop.gd` — nền biến đổi 3 lớp (7 theme hình học + độ sâu 3 tầng/vignette/Pha 2 nổi giận + viền Kịch bản Tầng + `GPUParticles2D` headless-safe).
+  * `terrain-draw-helper.gd` — vẽ 7 loại ô địa hình nền bên dưới gạch; giữ nguyên 100% bảng màu 6 ô chức năng.
 
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|

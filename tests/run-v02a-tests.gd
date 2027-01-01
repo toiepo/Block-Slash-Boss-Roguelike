@@ -52,6 +52,7 @@ func _make_gc(seed_val: int = 200) -> GameController:
 
 func _test_shield_and_heal_cells() -> void:
 	var gc := _make_gc(201)
+	gc.start_new_run(201, BossDatabase.get_boss_config("stone_golem"))
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
 	for y in range(1, 8): gc.board_state.set_cell(0, y, CellData.normal())
@@ -89,6 +90,7 @@ func _test_frost_warden_axis_lock_and_solver() -> void:
 		_assert_true(bool(s["slash_context"]["was_straight_cut"]), "enumerated splits under lock are straight only")
 
 	var gc := _make_gc(202)
+	gc.tower_plan[1]["boss_id"] = "frost_warden"
 	gc.floor_index = 1; gc._setup_floor()
 	gc.board_state.clear_all()
 	gc.boss.turns_left = 1
@@ -109,6 +111,7 @@ func _test_ironclad_steel_cells_and_solver() -> void:
 		_assert_true(steel.is_path_allowed(vs["path"], 3, 3), "every valid split respects steel cell edges")
 
 	var gc := _make_gc(203)
+	gc.tower_plan[2]["boss_id"] = "ironclad"
 	gc.floor_index = 2; gc._setup_floor()
 	_assert_true(gc.active_constraints.steel_cells.size() >= 1, "Ironclad spawns steel cells")
 	_assert_true(not DeadlockSolver.is_true_deadlock(gc.board_state, gc.root_piece, gc.active_constraints), "Ironclad Smart Spawner guarantees playable block")
@@ -116,45 +119,45 @@ func _test_ironclad_steel_cells_and_solver() -> void:
 
 func _test_full_3_floor_run_and_mid_draft_save() -> void:
 	var gc := _make_gc(204)
+	gc.start_new_run(204, BossDatabase.get_boss_config("stone_golem"))
 	gc.player_hp = 82; gc.player_shield = 16
-	# Clear Floor 0 (Stone Golem)
 	gc.board_state.clear_all()
 	for x in range(1, 8): gc.board_state.set_cell(x, 0, CellData.normal())
 	gc.boss.hp = 10; gc.begin_turn(_make_rect(1, 1)); gc.place_piece(0, 0, 0)
-	_assert_eq(gc.phase, GameController.Phase.RELIC_DRAFT, "Floor 0 clear opens RELIC_DRAFT")
+	_assert_eq(gc.phase, GameController.Phase.INTERMISSION, "Floor 0 clear opens INTERMISSION")
+	_assert_true(gc.choose_intermission_door("loot"), "Door A opens RELIC_DRAFT")
+	_assert_eq(gc.phase, GameController.Phase.RELIC_DRAFT, "phase is RELIC_DRAFT")
 	var saved_opts: Array[String] = gc.pending_draft_options.duplicate()
 	_assert_eq(saved_opts.size(), 3, "Draft offers 3 unique Relics")
 
-	# Resume mid-Draft -> exact same 3 options (no reroll!)
 	var resumed := GameController.new(SaveManager.new(TMP_SAVE, TMP_SETTINGS))
 	_assert_true(resumed.try_resume_run(), "resumes cleanly mid-Draft")
 	_assert_eq(resumed.phase, GameController.Phase.RELIC_DRAFT, "phase is RELIC_DRAFT after resume")
 	_assert_eq(resumed.pending_draft_options, saved_opts, "exact same 3 Draft options preserved")
 
-	# Pick relic -> Floor 1 (Frost Warden), HP preserved, Shield reset
 	var pick1: String = saved_opts[0]
 	_assert_true(resumed.select_draft_relic(pick1), "selecting draft relic advances floor")
-	_assert_eq(resumed.floor_index, 1, "now on Floor 1 (Frost Warden)")
+	_assert_eq(resumed.floor_index, 1, "now on Floor 1")
 	_assert_eq(resumed.player_hp, 97, "HP preserved +15 floor clear heal across floors")
 	_assert_eq(resumed.player_shield, 15 if pick1 == "thick_armor" else 0, "Shield reset for new floor (+Thick Armor if owned)")
 
-	# Clear Floor 1 -> Draft 2 -> pick non-duplicate -> Floor 2 (Ironclad) -> RUN VICTORY
+	# Clear Floor 1 -> Intermission -> Door A -> Floor 2 (Chapter Boss -> direct Draft!) -> T10 Victory
 	resumed.board_state.clear_all()
 	for x in range(1, 8): resumed.board_state.set_cell(x, 0, CellData.normal())
-	resumed.boss.hp = 10; resumed.begin_turn(_make_rect(1, 1)); resumed.place_piece(0, 0, 0)
-	_assert_true(not resumed.pending_draft_options.has(pick1), "Draft 2 does not duplicate owned relic")
+	resumed.boss.boss_shield = 0; resumed.boss.hp = 10; resumed.begin_turn(_make_rect(1, 1)); resumed.place_piece(0, 0, 0)
+	resumed.choose_intermission_door("loot")
 	resumed.select_draft_relic(resumed.pending_draft_options[0])
-	_assert_eq(resumed.floor_index, 2, "now on Floor 2 (Ironclad)")
+	_assert_eq(resumed.floor_index, 2, "now on Floor 2 (Chapter Boss)")
 
 	var ended := {"win": false}
 	resumed.match_ended.connect(func(v: bool, _s: Dictionary) -> void: ended["win"] = v)
+	resumed.floor_index = BossDatabase.FLOOR_COUNT - 1; resumed._setup_floor()
 	resumed.board_state.clear_all()
 	for x in range(1, 8): resumed.board_state.set_cell(x, 0, CellData.normal())
-	resumed.boss.hp = 10; resumed.begin_turn(_make_rect(1, 1)); resumed.place_piece(0, 0, 0)
-	_assert_true(bool(ended["win"]), "Clearing Floor 2 triggers RUN VICTORY")
-	_assert_eq(int(resumed.get_stats()["floors_cleared"]), 3, "stats report 3/3 floors cleared")
+	resumed.boss.boss_shield = 0; resumed.boss.hp = 10; resumed.begin_turn(_make_rect(1, 1)); resumed.place_piece(0, 0, 0)
+	_assert_true(bool(ended["win"]), "Clearing Floor 10 triggers RUN VICTORY")
+	_assert_eq(int(resumed.get_stats()["floors_cleared"]), 10, "stats report 10/10 floors cleared")
 
-	# Verify RelicDraftPopup 0.5s cooldown
 	var dp := RelicDraftPopup.new(); root.add_child(dp); await process_frame
 	dp.show_draft(RelicDatabase.get_all_ids().slice(0, 3), 1, 0.5)
 	_assert_true(dp.is_locked(), "RelicDraftPopup locked during 0.5s cooldown")

@@ -42,7 +42,10 @@ static func evaluate_spawn_quality(board_state: BoardState, root_piece: BlockPie
 		return {"playable": false, "comfortable": false, "playable_count": 0, "straight_count": 0}
 	var playable_count: int = 0
 	var straight_count: int = 0
-	if can_place_single(board_state.board, root_piece):
+	var no_uncut: bool = (constraints != null and constraints.forbid_uncut)
+	var no_straight: bool = (constraints != null and constraints.forbid_straight)
+	var comf_target: int = 2 if no_straight else 3
+	if not no_uncut and can_place_single(board_state.board, root_piece):
 		playable_count += 1
 	var splits: Array[Dictionary] = GridSeamSlasher.enumerate_valid_splits(root_piece, constraints)
 	for split in splits:
@@ -51,11 +54,11 @@ static func evaluate_spawn_quality(board_state: BoardState, root_piece: BlockPie
 		playable_count += 1
 		if bool(split["slash_context"].get("was_straight_cut", false)):
 			straight_count += 1
-		if straight_count >= 1 or playable_count >= 3:
+		if straight_count >= 1 or playable_count >= comf_target:
 			return {"playable": true, "comfortable": true, "playable_count": playable_count, "straight_count": straight_count}
 	return {
 		"playable": playable_count > 0,
-		"comfortable": straight_count >= 1 or playable_count >= 3,
+		"comfortable": straight_count >= 1 or playable_count >= comf_target,
 		"playable_count": playable_count,
 		"straight_count": straight_count,
 	}

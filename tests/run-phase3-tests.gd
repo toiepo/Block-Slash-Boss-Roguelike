@@ -98,9 +98,9 @@ func _test_game_screen_scene_and_rules() -> void:
 	root.add_child(gs)
 	await process_frame
 
-	gs.controller.start_new_run(42)
+	gs.controller.start_new_run(42, BossDatabase.get_boss_config("stone_golem"))
 	_assert_true(gs.find_child("WholeBlockButton", true, false) == null, "WholeBlockButton removed")
-	_assert_true(not gs.undo_cut_button.visible and gs.undo_cut_button.disabled, "Undo icon hidden & disabled in READY mode")
+	_assert_true(gs.find_child("UndoCutButton", true, false) == null, "UndoCutButton removed")
 	var drag_slot := {"id": -1}
 	gs.cutting_board.piece_drag_started.connect(func(sid: int, _p: BlockPiece, _pg: Vector2, _og: Vector2) -> void: drag_slot["id"] = sid)
 	gs.cutting_board.set_can_drag_whole(true)
@@ -115,7 +115,7 @@ func _test_game_screen_scene_and_rules() -> void:
 	var pa: BlockPiece = _make_rect(1, 1)
 	var pb: BlockPiece = _make_rect(2, 2)
 	gs.controller.apply_cut(pa, pb, {"was_uncut": false})
-	_assert_true(gs.undo_cut_button.visible and not gs.undo_cut_button.disabled, "Undo icon visible & enabled after split")
+	_assert_eq(gs.controller.phase, GameController.Phase.SLASHED, "split locks into SLASHED without Undo")
 
 	var mid_flag := {"hit": false}
 	gs.controller.mid_turn_stuck_triggered.connect(func(_rem: BlockPiece) -> void: mid_flag["hit"] = true)
@@ -130,7 +130,20 @@ func _test_game_screen_scene_and_rules() -> void:
 	_assert_true(bool(mid_flag["hit"]), "Mid-turn Stuck signal emitted when Piece 2 cannot fit")
 	_assert_eq(gs.controller.player_hp, 80, "Boss slam deducts 20 HP on Mid-turn Stuck")
 	_assert_eq(gs.controller.combo_streak, 0, "Boss slam resets combo to 0")
-	_assert_true(not gs.undo_cut_button.visible and gs.undo_cut_button.disabled, "Undo icon hidden after Piece 1 locked / new turn")
+
+	# Bad cut leaving BOTH pieces unplaceable must trigger Boss Slam instead of soft-lock
+	var bad_slam := {"reason": ""}
+	gs.controller.boss_slammed.connect(func(_d: int, _o: Vector2i, r: String) -> void: bad_slam["reason"] = r)
+	gs.controller.board_state.clear_all()
+	for y in range(8):
+		for x in range(8):
+			if (x + y) % 2 == 0:
+				gs.controller.board_state.set_cell(x, y, CellData.normal())
+	gs.controller.phase = GameController.Phase.READY
+	gs.controller.player_hp = 100
+	gs.controller.apply_cut(_make_rect(2, 2), _make_rect(2, 2), {"was_uncut": false})
+	_assert_eq(str(bad_slam["reason"]), "bad_cut", "bad_cut (both unplaceable) triggers Boss Slam")
+	_assert_eq(gs.controller.player_hp, 80, "bad_cut Boss Slam deducts 20 HP")
 
 	var dead_flag := {"hit": false}
 	gs.controller.true_deadlock_triggered.connect(func(_r: BlockPiece) -> void: dead_flag["hit"] = true)

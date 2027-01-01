@@ -19,13 +19,15 @@ var type: int = Type.EMPTY
 var is_steel: bool = false
 var cut_adjacent: bool = false
 var color_variant: int = 0
+var is_frostbitten: bool = false
 
 
-func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = false, variant: int = 0) -> void:
+func _init(cell_type: int = Type.EMPTY, steel: bool = false, cut_adj: bool = false, variant: int = 0, frostbitten: bool = false) -> void:
 	type = cell_type if _is_valid_type(cell_type) else Type.EMPTY
 	is_steel = steel
 	cut_adjacent = cut_adj
 	color_variant = maxi(0, variant)
+	is_frostbitten = frostbitten
 
 
 static func _is_valid_type(cell_type: int) -> bool:
@@ -47,7 +49,7 @@ static func base_dmg_for(cell_type: int) -> int:
 
 
 func get_base_dmg() -> int:
-	return base_dmg_for(type)
+	return 0 if is_frostbitten else base_dmg_for(type)
 
 
 func is_empty() -> bool:
@@ -115,11 +117,11 @@ static func create(cell_type: int) -> CellData:
 
 
 func clone() -> CellData:
-	return CellData.new(type, is_steel, cut_adjacent, color_variant)
+	return CellData.new(type, is_steel, cut_adjacent, color_variant, is_frostbitten)
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "is_steel": is_steel, "cut_adjacent": cut_adjacent, "color_variant": color_variant}
+	return {"type": type, "is_steel": is_steel, "cut_adjacent": cut_adjacent, "color_variant": color_variant, "is_frostbitten": is_frostbitten}
 
 
 static func from_dict(d: Dictionary) -> CellData:
@@ -133,5 +135,6 @@ static func from_dict(d: Dictionary) -> CellData:
 		parsed if _is_valid_type(parsed) else Type.EMPTY,
 		bool(d.get("is_steel", false)),
 		bool(d.get("cut_adjacent", false)),
-		maxi(0, int(d.get("color_variant", 0)))
+		maxi(0, int(d.get("color_variant", 0))),
+		bool(d.get("is_frostbitten", false))
 	)

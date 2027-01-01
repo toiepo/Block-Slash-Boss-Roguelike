@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/ui/tutorial-overlay.gd" id="11_tut"]
 [ext_resource type="Texture2D" path="res://assets/boss-stone-golem.svg" id="12_boss"]
 [ext_resource type="Script" path="res://scripts/ui/endless-hud-view.gd" id="13_ehud"]
+[ext_resource type="Script" path="res://scripts/ui/intermission-popup.gd" id="14_intm"]
+[ext_resource type="Script" path="res://scripts/ui/ambient-backdrop.gd" id="15_amb"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -31,6 +33,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.085, 0.072, 0.062, 1)
+
+[node name="AmbientBackdrop" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("15_amb")
 
 [node name="MainLayout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -252,30 +265,14 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -124.0
-offset_top = 8.0
-offset_right = -70.0
-offset_bottom = 58.0
-grow_horizontal = 0
-theme_override_font_sizes/font_size = 24
-disabled = true
-text = "🗑"
-
-[node name="UndoCutButton" type="Button" parent="MainLayout/CuttingBoardView"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
 offset_left = -62.0
 offset_top = 8.0
 offset_right = -8.0
 offset_bottom = 58.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 disabled = true
-text = "↩"
+text = "🗑"
 
 [node name="DragDropController" type="Control" parent="."]
 unique_name_in_owner = true
@@ -320,6 +317,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9_rdraft")
+
+[node name="IntermissionPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("14_intm")
 
 [node name="ResultPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true

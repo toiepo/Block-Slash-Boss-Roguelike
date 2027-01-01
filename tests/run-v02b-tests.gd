@@ -59,7 +59,7 @@ func _test_main_menu_and_settings() -> void:
 	mm.refresh_ui()
 	_assert_true(mm.continue_button.visible, "Continue visible when valid v2 save exists")
 	_assert_true(mm.continue_button.text.contains("Frost Warden"), "Continue shows saved Boss name")
-	_assert_true(mm.continue_button.text.contains("2/3"), "Continue shows saved Floor 2/3")
+	_assert_true(mm.continue_button.text.contains("2/10"), "Continue shows saved Floor 2/10")
 
 	root.remove_child(mm)
 	mm.free()

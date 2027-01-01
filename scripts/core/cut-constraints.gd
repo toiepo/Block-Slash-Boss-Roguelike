@@ -11,11 +11,20 @@ enum AxisLock {
 
 var locked_axis: int = AxisLock.NONE
 var steel_cells: Array[Vector2i] = []
+var forbid_straight: bool = false
+var forbid_uncut: bool = false
 
 
-func _init(p_locked_axis: int = AxisLock.NONE, p_steel_cells: Array[Vector2i] = []) -> void:
+func _init(
+	p_locked_axis: int = AxisLock.NONE,
+	p_steel_cells: Array[Vector2i] = [],
+	p_forbid_straight: bool = false,
+	p_forbid_uncut: bool = false
+) -> void:
 	locked_axis = p_locked_axis if p_locked_axis >= AxisLock.NONE and p_locked_axis <= AxisLock.VERTICAL else AxisLock.NONE
 	steel_cells = p_steel_cells.duplicate()
+	forbid_straight = p_forbid_straight
+	forbid_uncut = p_forbid_uncut
 
 
 static func none() -> CutConstraints:
@@ -23,11 +32,11 @@ static func none() -> CutConstraints:
 
 
 func is_empty() -> bool:
-	return locked_axis == AxisLock.NONE and steel_cells.is_empty()
+	return locked_axis == AxisLock.NONE and steel_cells.is_empty() and not forbid_straight and not forbid_uncut
 
 
 func clone() -> CutConstraints:
-	return CutConstraints.new(locked_axis, steel_cells)
+	return CutConstraints.new(locked_axis, steel_cells, forbid_straight, forbid_uncut)
 
 
 func has_steel_at(cell_pos: Vector2i) -> bool:
@@ -68,18 +77,28 @@ func is_path_allowed(cut_path: Array[Vector2i], w: int, h: int) -> bool:
 
 
 func get_lock_label() -> String:
+	var tags: Array[String] = []
 	if locked_axis == AxisLock.VERTICAL:
-		return "KHÓA CẮT DỌC — Chỉ cắt ngang / nguyên khối"
-	if locked_axis == AxisLock.HORIZONTAL:
-		return "KHÓA CẮT NGANG — Chỉ cắt dọc / nguyên khối"
-	return ""
+		tags.append("KHÓA CẮT DỌC")
+	elif locked_axis == AxisLock.HORIZONTAL:
+		tags.append("KHÓA CẮT NGANG")
+	if forbid_straight:
+		tags.append("CẤM CẮT THẲNG (Chỉ L / nguyên)")
+	if forbid_uncut:
+		tags.append("CẤM NGUYÊN KHỐI")
+	return " • ".join(tags)
 
 
 func to_dict() -> Dictionary:
 	var sc: Array[Dictionary] = []
 	for pt in steel_cells:
 		sc.append({"x": pt.x, "y": pt.y})
-	return {"locked_axis": locked_axis, "steel_cells": sc}
+	return {
+		"locked_axis": locked_axis,
+		"steel_cells": sc,
+		"forbid_straight": forbid_straight,
+		"forbid_uncut": forbid_uncut,
+	}
 
 
 static func from_dict(d: Dictionary) -> CutConstraints:
@@ -92,4 +111,4 @@ static func from_dict(d: Dictionary) -> CutConstraints:
 		for item in arr:
 			if item is Dictionary:
 				sc.append(Vector2i(int(item.get("x", 0)), int(item.get("y", 0))))
-	return CutConstraints.new(axis, sc)
+	return CutConstraints.new(axis, sc, bool(d.get("forbid_straight", false)), bool(d.get("forbid_uncut", false)))

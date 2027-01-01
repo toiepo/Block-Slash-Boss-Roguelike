@@ -95,21 +95,32 @@ func place_piece(piece: BlockPiece, ox: int, oy: int) -> Dictionary:
 	return result
 
 
-func spawn_garbage(rng: RandomNumberGenerator, count: int) -> Array[Vector2i]:
+func count_cell_type(cell_type: int) -> int:
+	var n: int = 0
+	for c in cells:
+		if c.type == cell_type: n += 1
+	return n
+
+
+func spawn_garbage(rng: RandomNumberGenerator, count: int, prefer_center: bool = false) -> Array[Vector2i]:
 	var spawned: Array[Vector2i] = []
 	if count <= 0: return spawned
 	var empty: Array[int] = []
+	var outer: Array[int] = []
 	for idx in range(Bitboard64.CELL_COUNT):
-		if (board & (1 << idx)) == 0: empty.append(idx)
+		if (board & (1 << idx)) != 0: continue
+		if prefer_center:
+			var cx: int = idx % Bitboard64.BOARD_SIZE; var cy: int = int(idx / Bitboard64.BOARD_SIZE)
+			if cx >= 2 and cx <= 5 and cy >= 2 and cy <= 5: empty.append(idx)
+			else: outer.append(idx)
+		else: empty.append(idx)
 	_shuffle_ints(empty, rng)
+	if prefer_center: _shuffle_ints(outer, rng); empty.append_array(outer)
 	var fallback: Array[int] = []
-	# Pass 1: avoid accidentally completing a row or column.
 	for idx in empty:
 		if spawned.size() >= count: break
-		if Bitboard64.get_full_lines(board | (1 << idx))["clear_count"] > 0:
-			fallback.append(idx); continue
+		if Bitboard64.get_full_lines(board | (1 << idx))["clear_count"] > 0: fallback.append(idx); continue
 		_place_garbage_idx(idx, spawned)
-	# Pass 2: fallback only if fewer than count safe cells exist.
 	for idx in fallback:
 		if spawned.size() >= count: break
 		_place_garbage_idx(idx, spawned)

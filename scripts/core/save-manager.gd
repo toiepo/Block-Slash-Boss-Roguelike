@@ -3,7 +3,9 @@ extends RefCounted
 
 ## Dual-slot JSON auto-save (Boss Challenge + Endless), lifetime stats, and settings persistence.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
+const BOSS_SAVE_VERSION: int = 3
+const ENDLESS_SAVE_VERSION: int = 2
 const DEFAULT_BOSS_SAVE_PATH: String = "user://block_slash_autosave_boss.json"
 const LEGACY_BOSS_SAVE_PATH: String = "user://block_slash_autosave.json"
 const DEFAULT_SAVE_PATH: String = DEFAULT_BOSS_SAVE_PATH
@@ -39,14 +41,14 @@ func has_save() -> bool:
 
 
 func save_state(payload: Dictionary) -> bool:
-	return _write_versioned_json(save_path, payload)
+	return _write_versioned_json(save_path, payload, BOSS_SAVE_VERSION)
 
 
 func load_state() -> Dictionary:
 	var target: String = save_path
 	if not FileAccess.file_exists(target) and save_path == DEFAULT_BOSS_SAVE_PATH and FileAccess.file_exists(LEGACY_BOSS_SAVE_PATH):
 		target = LEGACY_BOSS_SAVE_PATH
-	var data: Dictionary = _read_versioned_json(target, REQUIRED_KEYS)
+	var data: Dictionary = _read_versioned_json(target, REQUIRED_KEYS, BOSS_SAVE_VERSION)
 	if data.is_empty(): return {}
 	if not (data["board"] is Dictionary) or not (data["boss"] is Dictionary) or not (data["relics"] is Dictionary): return {}
 	return data
@@ -70,11 +72,11 @@ func has_endless_save() -> bool:
 
 
 func save_endless_state(payload: Dictionary) -> bool:
-	return _write_versioned_json(endless_save_path, payload)
+	return _write_versioned_json(endless_save_path, payload, ENDLESS_SAVE_VERSION)
 
 
 func load_endless_state() -> Dictionary:
-	var data: Dictionary = _read_versioned_json(endless_save_path, ENDLESS_REQUIRED_KEYS)
+	var data: Dictionary = _read_versioned_json(endless_save_path, ENDLESS_REQUIRED_KEYS, ENDLESS_SAVE_VERSION)
 	if data.is_empty() or not (data["board"] is Dictionary): return {}
 	return data
 
@@ -90,7 +92,7 @@ func clear_endless_save() -> void:
 
 
 func load_stats() -> Dictionary:
-	var defaults := {"endless_best_score": 0, "endless_best_combo": 0, "boss_clears_count": 0}
+	var defaults := {"endless_best_score": 0, "endless_best_combo": 0, "boss_clears_count": 0, "boss_best_floor": 0}
 	var parsed: Dictionary = _read_json_dict(stats_path)
 	if parsed.is_empty(): return defaults
 	for k in defaults.keys():
@@ -117,6 +119,13 @@ func record_boss_clear() -> void:
 	save_stats(s)
 
 
+func record_boss_floor(floor_num: int) -> void:
+	var s: Dictionary = load_stats()
+	if floor_num > int(s["boss_best_floor"]):
+		s["boss_best_floor"] = floor_num
+		save_stats(s)
+
+
 func load_settings() -> Dictionary:
 	var defaults := {"muted": false, "haptics_enabled": true, "tutorial_completed": false}
 	var parsed: Dictionary = _read_json_dict(settings_path)
@@ -140,15 +149,15 @@ func save_tutorial_completed(completed: bool) -> bool:
 func load_tutorial_completed() -> bool: return bool(load_settings()["tutorial_completed"])
 
 
-func _write_versioned_json(path: String, payload: Dictionary) -> bool:
+func _write_versioned_json(path: String, payload: Dictionary, version: int = SAVE_VERSION) -> bool:
 	var data: Dictionary = payload.duplicate(true)
-	data["save_version"] = SAVE_VERSION
+	data["save_version"] = version
 	return _write_json(path, data)
 
 
-func _read_versioned_json(path: String, required: Array[String]) -> Dictionary:
+func _read_versioned_json(path: String, required: Array[String], expected_version: int = SAVE_VERSION) -> Dictionary:
 	var data: Dictionary = _read_json_dict(path)
-	if data.is_empty() or int(data.get("save_version", -1)) != SAVE_VERSION: return {}
+	if data.is_empty() or int(data.get("save_version", -1)) != expected_version: return {}
 	for key in required:
 		if not data.has(key): return {}
 	return data

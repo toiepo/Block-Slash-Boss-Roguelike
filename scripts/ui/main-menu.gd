@@ -89,11 +89,9 @@ func refresh_ui() -> void:
 	var has_save: bool = bool(preview["has_save"])
 	continue_button.visible = has_save
 	if has_save:
-		continue_button.text = "Tiếp tục (Tầng %d/%d • %s)" % [
-			int(preview["floor_index"]) + 1,
-			BossDatabase.FLOOR_COUNT,
-			str(preview["boss_name"]),
-		]
+		var floor_num: int = int(preview["floor_index"]) + 1
+		var denom: String = "∞" if floor_num > BossDatabase.FLOOR_COUNT else str(BossDatabase.FLOOR_COUNT)
+		continue_button.text = "Tiếp tục (Tầng %d/%s • %s)" % [floor_num, denom, str(preview["boss_name"])]
 		ThemePalette.apply_button_theme(continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 		ThemePalette.apply_button_theme(new_run_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
 		_primary_button_name = "continue"

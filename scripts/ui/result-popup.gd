@@ -4,6 +4,7 @@ extends ColorRect
 ## Run Victory / Defeat modal overlay enforcing 0.7s anti-misclick cooldown on Play Again.
 
 signal play_again_requested()
+signal overdrive_requested()
 
 const DEFAULT_COOLDOWN_SEC: float = 0.7
 
@@ -11,12 +12,24 @@ const DEFAULT_COOLDOWN_SEC: float = 0.7
 @onready var stats_label: Label = %ResultStatsLabel
 @onready var play_again_button: Button = %PlayAgainButton
 
+var _overdrive_button: Button = null
 var _show_token: int = 0
 
 
 func _ready() -> void:
 	visible = false
 	play_again_button.pressed.connect(_on_play_again_pressed)
+	_overdrive_button = Button.new()
+	_overdrive_button.custom_minimum_size = Vector2(0, 64)
+	_overdrive_button.add_theme_font_size_override("font_size", 22)
+	_overdrive_button.text = "Leo tiếp Vô Hạn (Tầng 11+)"
+	_overdrive_button.visible = false
+	ThemePalette.apply_button_theme(_overdrive_button, Color(0.96, 0.72, 0.18), Color(1.0, 0.88, 0.45), Color(0.08, 0.06, 0.04), 10, 2)
+	_overdrive_button.pressed.connect(func() -> void:
+		if _overdrive_button.disabled: return
+		hide_popup(); overdrive_requested.emit()
+	)
+	play_again_button.get_parent().add_child(_overdrive_button)
 
 
 func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT_COOLDOWN_SEC) -> void:
@@ -45,7 +58,9 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 		int(stats.get("max_combo", 0)),
 		relics_line,
 	]
-
+	var can_od: bool = victory and bool(stats.get("can_overdrive", false))
+	if _overdrive_button != null: _overdrive_button.visible = can_od
+	play_again_button.text = "Kết thúc (Lưu chiến tích)" if can_od else "Chơi lại"
 	_arm_cooldown(token, cooldown_sec)
 
 
@@ -65,18 +80,20 @@ func show_endless_result(stats: Dictionary, cooldown_sec: float = DEFAULT_COOLDO
 		int(stats.get("max_combo", 0)),
 		int(stats.get("all_clears", 0)),
 	]
+	if _overdrive_button != null: _overdrive_button.visible = false
+	play_again_button.text = "Chơi lại"
 	_arm_cooldown(token, cooldown_sec)
 
 
 func _arm_cooldown(token: int, cooldown_sec: float) -> void:
-	play_again_button.disabled = true
-	play_again_button.modulate.a = 0.45
+	play_again_button.disabled = true; play_again_button.modulate.a = 0.45
+	if _overdrive_button != null: _overdrive_button.disabled = true; _overdrive_button.modulate.a = 0.45
 	if is_inside_tree():
 		var timer: SceneTreeTimer = get_tree().create_timer(maxf(0.0, cooldown_sec))
 		timer.timeout.connect(func() -> void:
 			if token == _show_token and visible:
-				play_again_button.disabled = false
-				play_again_button.modulate.a = 1.0
+				play_again_button.disabled = false; play_again_button.modulate.a = 1.0
+				if _overdrive_button != null: _overdrive_button.disabled = false; _overdrive_button.modulate.a = 1.0
 		)
 
 
