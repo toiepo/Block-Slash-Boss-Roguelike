@@ -19,11 +19,14 @@ static func serialize_run(gc: GameController) -> Dictionary:
 		"board": gc.board_state.to_dict(),
 		"boss": gc.boss.serialize(),
 		"relics": gc.relic_manager.serialize(),
+		"consumables": gc.consumables.serialize(),
 		"active_constraints": gc.active_constraints.to_dict(),
 		"axis_lock_turns": gc.axis_lock_turns,
 		"forbid_straight_turns": gc.forbid_straight_turns,
 		"pending_draft_options": gc.pending_draft_options.duplicate(),
+		"pending_drafts_remaining": gc.pending_drafts_remaining,
 		"pending_intermission": gc.pending_intermission,
+		"pending_intermission_type": gc.pending_intermission_type,
 		"pending_forge_option": gc.pending_forge_option,
 		"max_player_hp": gc.max_player_hp,
 		"player_hp": gc.player_hp,
@@ -41,6 +44,8 @@ static func serialize_run(gc: GameController) -> Dictionary:
 		"slash_context": gc.slash_context,
 		"turn_had_clear": gc.turn_had_clear,
 		"soft_stuck": gc.soft_stuck,
+		"undo_charges": gc.undo_charges,
+		"bad_cut_pending": gc.bad_cut_pending,
 	}
 
 
@@ -81,11 +86,16 @@ static func deserialize_run(gc: GameController, data: Dictionary) -> bool:
 	gc.board_state = BoardState.from_dict(data["board"])
 	gc.boss.deserialize(data["boss"])
 	gc.relic_manager.deserialize(data["relics"])
+	var cons_val: Variant = data.get("consumables", {})
+	if cons_val is Dictionary: gc.consumables.deserialize(cons_val)
+	else: gc.consumables.reset_all()
 	var c_val: Variant = data.get("active_constraints", {})
 	gc.active_constraints = CutConstraints.from_dict(c_val) if c_val is Dictionary else CutConstraints.none()
 	gc.axis_lock_turns = maxi(0, int(data.get("axis_lock_turns", 0)))
 	gc.forbid_straight_turns = maxi(0, int(data.get("forbid_straight_turns", 0)))
+	gc.pending_drafts_remaining = maxi(0, int(data.get("pending_drafts_remaining", 0)))
 	gc.pending_intermission = bool(data.get("pending_intermission", false))
+	gc.pending_intermission_type = str(data.get("pending_intermission_type", "rest"))
 	gc.pending_forge_option = str(data.get("pending_forge_option", "forge_sword"))
 
 	gc.pending_draft_options.clear()
@@ -108,6 +118,8 @@ static func deserialize_run(gc: GameController, data: Dictionary) -> bool:
 	gc.placed_a = bool(data.get("placed_a", false)); gc.placed_b = bool(data.get("placed_b", false))
 	gc.slash_context = data["slash_context"] if data.get("slash_context") is Dictionary else GridSeamSlasher.make_uncut_context()
 	gc.turn_had_clear = bool(data.get("turn_had_clear", false)); gc.soft_stuck = bool(data.get("soft_stuck", false))
+	gc.undo_charges = clampi(int(data.get("undo_charges", GameController.MAX_UNDO_CHARGES)), 0, GameController.MAX_UNDO_CHARGES)
+	gc.bad_cut_pending = bool(data.get("bad_cut_pending", false))
 	if rp in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED] and (gc.piece_a == null or gc.piece_b == null):
 		return false
 	return true

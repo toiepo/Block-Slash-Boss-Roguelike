@@ -71,8 +71,14 @@ func show_draft(
 	_title_label.text = "VƯỢT TẦNG %d! CHỌN 1 CỔ VẬT" % floor_cleared
 	if not next_preview.is_empty():
 		var aff: Array = next_preview.get("affix_names", [])
-		var aff_txt: String = ("  [%s]" % ", ".join(aff)) if not aff.is_empty() else ""
-		_next_boss_label.text = "Tầng %d: %s — %s%s" % [int(next_preview["floor_num"]), str(next_preview["boss_name"]), str(next_preview["desc"]), aff_txt]
+		var b_name: String = str(next_preview.get("biome_name", ""))
+		var scen: String = str(next_preview.get("scenario", "STANDARD"))
+		var extra: Array[String] = []
+		if scen != "STANDARD": extra.append(scen)
+		for a in aff: extra.append(str(a))
+		var extra_txt: String = ("  [%s]" % ", ".join(extra)) if not extra.is_empty() else ""
+		var prefix: String = ("%s • " % b_name) if not b_name.is_empty() else ""
+		_next_boss_label.text = "Tầng %d: %s%s — %s%s" % [int(next_preview["floor_num"]), prefix, str(next_preview["boss_name"]), str(next_preview["desc"]), extra_txt]
 		_next_boss_label.visible = true
 	else:
 		_next_boss_label.visible = false
@@ -83,12 +89,19 @@ func show_draft(
 		var info: Dictionary = RelicDatabase.get_relic(rid)
 		if info.is_empty(): continue
 		var cur_lv: int = int(relic_levels.get(rid, 0))
-		var tag: String = ("  [NÂNG CẤP Lv.%d]" % (cur_lv + 1)) if cur_lv > 0 else "  [MỚI]"
+		var is_boss: bool = RelicDatabase.is_boss_relic(rid)
+		var is_biome: bool = RelicDatabase.is_biome_relic(rid)
+		var tier_tag: String = "[DI VẬT BOSS] " if is_boss else ("[BẢN ĐỊA] " if is_biome else "")
+		var lv_tag: String = ("[NÂNG CẤP Lv.%d]" % (cur_lv + 1)) if cur_lv > 0 else "[MỚI]"
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(0, 90)
 		btn.disabled = true; btn.modulate.a = 0.45
-		btn.text = "%s  %s%s\n%s" % [str(info["icon"]), str(info["name"]), tag, str(info["desc"])]
-		btn.add_theme_font_size_override("font_size", 19)
+		btn.text = "%s  %s  %s%s\n%s" % [str(info["icon"]), str(info["name"]), tier_tag, lv_tag, str(info["desc"])]
+		btn.add_theme_font_size_override("font_size", 18)
+		if is_boss:
+			ThemePalette.apply_button_theme(btn, Color(0.24, 0.17, 0.05), Color(0.98, 0.80, 0.22), Color(1.0, 0.96, 0.72), 10, 2)
+		elif is_biome:
+			ThemePalette.apply_button_theme(btn, Color(0.08, 0.16, 0.22), Color(0.32, 0.78, 0.98), Color(0.92, 0.97, 1.0), 10, 2)
 		btn.pressed.connect(func() -> void: _on_card_pressed(rid))
 		_cards_box.add_child(btn); _card_buttons.append(btn)
 

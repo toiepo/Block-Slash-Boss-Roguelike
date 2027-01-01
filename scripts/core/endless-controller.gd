@@ -13,6 +13,7 @@ enum Phase { READY = 0, SLASHED = 1, PIECE_1_PLACED = 2, GAME_OVER = 3 }
 
 const PRESSURE_START_TURN: int = 29
 const PRESSURE_MISS_THRESHOLD: int = 5
+const MAX_UNDO_CHARGES: int = 3
 
 var rng := RandomNumberGenerator.new()
 var board_state := BoardState.new()
@@ -38,6 +39,8 @@ var placed_b: bool = false
 var slash_context: Dictionary = {}
 var turn_had_clear: bool = false
 var soft_stuck: bool = false
+var undo_charges: int = MAX_UNDO_CHARGES
+var bad_cut_pending: bool = false
 
 
 func _init(p_save_manager: SaveManager = null) -> void:
@@ -50,6 +53,7 @@ func start_new_run(seed_val: int = -1) -> void:
 	initial_best_score = int(save_manager.load_stats()["endless_best_score"])
 	best_score = initial_best_score; new_record_announced = false
 	score = 0; combo_streak = 0; max_combo = 0; turn_count = 1; turns_without_clear = 0; all_clear_count = 0
+	undo_charges = MAX_UNDO_CHARGES; bad_cut_pending = false
 	active_constraints = CutConstraints.none(); board_state.clear_all(); phase = Phase.READY; begin_turn()
 func try_resume_run() -> bool:
 	var data: Dictionary = save_manager.load_endless_state()
@@ -57,7 +61,7 @@ func try_resume_run() -> bool:
 	state_changed.emit(); return true
 func begin_turn(forced_piece: BlockPiece = null) -> void:
 	phase = Phase.READY; piece_a = null; piece_b = null; placed_a = false; placed_b = false
-	turn_had_clear = false; soft_stuck = false; slash_context = GridSeamSlasher.make_uncut_context()
+	turn_had_clear = false; soft_stuck = false; bad_cut_pending = false; slash_context = GridSeamSlasher.make_uncut_context()
 	if forced_piece != null:
 		root_piece = forced_piece; active_constraints = CutConstraints.new(CutConstraints.AxisLock.NONE, RunSpawner.collect_steel_coords(forced_piece))
 	else:
@@ -70,10 +74,21 @@ func apply_cut(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	if phase != Phase.READY or pa == null or pb == null: return
 	piece_a = pa; piece_b = pb; placed_a = false; placed_b = false; slash_context = ctx
 	soft_stuck = not DeadlockSolver.is_split_playable(board_state, pa, pb)
+	var both_stuck: bool = not DeadlockSolver.can_place_single(board_state.board, pa) and not DeadlockSolver.can_place_single(board_state.board, pb)
+	bad_cut_pending = both_stuck
 	phase = Phase.SLASHED
-	if not DeadlockSolver.can_place_single(board_state.board, pa) and not DeadlockSolver.can_place_single(board_state.board, pb):
+	if both_stuck and undo_charges <= 0:
 		_end_game_over("bad_cut"); return
 	_save(); state_changed.emit()
+func can_undo_cut() -> bool: return phase == Phase.SLASHED and not placed_a and not placed_b and undo_charges > 0
+func undo_cut() -> bool:
+	if not can_undo_cut(): return false
+	undo_charges -= 1; phase = Phase.READY; piece_a = null; piece_b = null; placed_a = false; placed_b = false
+	soft_stuck = false; bad_cut_pending = false; slash_context = GridSeamSlasher.make_uncut_context()
+	_save(); state_changed.emit(); return true
+func forfeit_bad_cut() -> bool:
+	if phase == Phase.SLASHED and (bad_cut_pending or soft_stuck): _end_game_over("bad_cut"); return true
+	return false
 
 
 func place_piece(slot_id: int, gx: int, gy: int) -> bool:
@@ -108,6 +123,7 @@ func place_piece(slot_id: int, gx: int, gy: int) -> bool:
 	if slot_id == 1: placed_a = true
 	else: placed_b = true
 	soft_stuck = false
+	bad_cut_pending = false
 	if phase == Phase.SLASHED:
 		phase = Phase.PIECE_1_PLACED
 		var rem: BlockPiece = piece_b if slot_id == 1 else piece_a

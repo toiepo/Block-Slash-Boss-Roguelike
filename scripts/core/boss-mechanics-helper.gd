@@ -62,10 +62,10 @@ static func modify_player_damage(boss: BossController, clear_count: int, raw_dmg
 	return int(round(dmg))
 
 
-static func on_turn_end_no_clear(boss: BossController, floor_index: int) -> int:
+static func on_turn_end_no_clear(boss: BossController, _floor_index: int) -> int:
 	if boss.hp <= 0 or boss.hp >= boss.max_hp: return 0
 	var heal_amt: int = 0
-	if boss.boss_id == "plague_maw" or boss.copied_mechanic == "regen_on_miss": heal_amt = 50 + floor_index * 10
+	if boss.boss_id == "plague_maw" or boss.copied_mechanic == "regen_on_miss": heal_amt = maxi(1, int(round(float(boss.max_hp) * 0.05)))
 	elif boss.boss_id == "chrono_lich" and boss.boss_phase == 2: heal_amt = 80
 	if heal_amt <= 0: return 0
 	var applied: int = mini(heal_amt, boss.max_hp - boss.hp)
@@ -73,8 +73,8 @@ static func on_turn_end_no_clear(boss: BossController, floor_index: int) -> int:
 	return applied
 
 
-static func on_turn_end_damage_check(boss: BossController, board_state: BoardState, turn_dmg: int, rng: RandomNumberGenerator) -> Array[Vector2i]:
-	if boss.boss_id == "spore_hydra" and turn_dmg < 80:
+static func on_turn_end_damage_check(boss: BossController, board_state: BoardState, turn_dmg: int, rng: RandomNumberGenerator, floor_index: int = 0) -> Array[Vector2i]:
+	if boss.boss_id == "spore_hydra" and turn_dmg < 60 + 15 * floor_index:
 		return board_state.spawn_garbage(rng, 1, false)
 	return []
 

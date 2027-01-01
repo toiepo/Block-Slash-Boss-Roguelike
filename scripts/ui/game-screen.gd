@@ -5,20 +5,15 @@ extends Control
 
 const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
 
-@onready var bg_rect: ColorRect = $Background
-@onready var ambient_backdrop: AmbientBackdrop = %AmbientBackdrop
-@onready var hud_view: HudView = %TopHud
-@onready var endless_hud_view: EndlessHudView = %EndlessTopHud
-@onready var board_view: BoardView = %BoardView
-@onready var cutting_board: CuttingBoardView = %CuttingBoardView
-@onready var sacrifice_button: Button = %SacrificeButton
-@onready var drag_controller: DragDropController = %DragDropController
-@onready var fx_controller: FxController = %FxController
-@onready var tutorial_overlay: TutorialOverlay = %TutorialOverlay
-@onready var relic_draft_popup: RelicDraftPopup = %RelicDraftPopup
-@onready var intermission_popup: IntermissionPopup = %IntermissionPopup
-@onready var result_popup: ResultPopup = %ResultPopup
-@onready var sfx: ProceduralSfx = %ProceduralSfx
+@onready var bg_rect: ColorRect = $Background; @onready var ambient_backdrop: AmbientBackdrop = %AmbientBackdrop
+@onready var hud_view: HudView = %TopHud; @onready var endless_hud_view: EndlessHudView = %EndlessTopHud
+@onready var board_view: BoardView = %BoardView; @onready var cutting_board: CuttingBoardView = %CuttingBoardView
+@onready var consumable_slot_0: Button = %ConsumableSlot0; @onready var consumable_slot_1: Button = %ConsumableSlot1
+@onready var sacrifice_button: Button = %SacrificeButton; @onready var undo_cut_button: Button = %UndoCutButton
+@onready var forfeit_cut_button: Button = %ForfeitCutButton; @onready var drag_controller: DragDropController = %DragDropController
+@onready var fx_controller: FxController = %FxController; @onready var tutorial_overlay: TutorialOverlay = %TutorialOverlay
+@onready var relic_draft_popup: RelicDraftPopup = %RelicDraftPopup; @onready var intermission_popup: IntermissionPopup = %IntermissionPopup
+@onready var result_popup: ResultPopup = %ResultPopup; @onready var sfx: ProceduralSfx = %ProceduralSfx
 
 var controller := GameController.new()
 var _endless_bridge: EndlessScreenBridge = null
@@ -47,15 +42,15 @@ func _ready() -> void:
 		ambient_backdrop.apply_state(pal, 0, "STANDARD", false)
 		endless_hud_view.apply_palette(pal); board_view.apply_palette(pal); cutting_board.apply_palette(pal)
 		_endless_bridge = EndlessScreenBridge.new()
-		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager)
+		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager, undo_cut_button, forfeit_cut_button)
 		_endless_bridge.start(fresh); return
 	drag_controller.relic_manager = controller.relic_manager
 	hud_view.mute_toggled.connect(_on_mute_toggled); hud_view.restart_requested.connect(_on_restart_requested); hud_view.menu_requested.connect(_on_menu_requested)
 	relic_draft_popup.relic_selected.connect(_on_relic_selected); intermission_popup.choice_selected.connect(_on_intermission_choice)
-	cutting_board.cut_completed.connect(_on_cut_completed)
-	cutting_board.piece_drag_started.connect(_on_piece_drag_started); cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
+	cutting_board.cut_completed.connect(_on_cut_completed); cutting_board.piece_drag_started.connect(_on_piece_drag_started); cutting_board.piece_discard_requested.connect(_on_piece_discard_requested)
 	drag_controller.piece_dropped.connect(_on_piece_dropped); drag_controller.drag_cancelled.connect(_on_drag_cancelled)
-	sacrifice_button.pressed.connect(_on_sacrifice_button_pressed)
+	sacrifice_button.pressed.connect(_on_sacrifice_button_pressed); undo_cut_button.pressed.connect(_on_undo_cut_pressed); forfeit_cut_button.pressed.connect(_on_forfeit_cut_pressed)
+	consumable_slot_0.pressed.connect(func() -> void: _on_consumable_pressed(0)); consumable_slot_1.pressed.connect(func() -> void: _on_consumable_pressed(1))
 	controller.state_changed.connect(_sync_all_views); controller.damage_dealt.connect(_on_damage_dealt)
 	controller.boss_attacked.connect(_on_boss_attacked); controller.boss_slammed.connect(_on_boss_slammed)
 	controller.relic_draft_ready.connect(_on_relic_draft_ready); controller.intermission_ready.connect(_on_intermission_ready)
@@ -64,7 +59,7 @@ func _ready() -> void:
 	elif controller.phase == GameController.Phase.RELIC_DRAFT:
 		relic_draft_popup.show_draft(controller.pending_draft_options, controller.floor_index + 1, RelicDraftPopup.DRAFT_COOLDOWN_SEC, controller.relic_manager.relic_levels, controller.get_next_floor_preview())
 	elif controller.phase == GameController.Phase.INTERMISSION:
-		intermission_popup.show_intermission(controller.floor_index + 1, controller.get_next_floor_preview(), controller.pending_forge_option)
+		intermission_popup.show_intermission(controller.floor_index + 1, controller.get_next_floor_preview(), controller.pending_forge_option, IntermissionPopup.COOLDOWN_SEC, controller.pending_intermission_type, controller.bounty_completed, controller.player_hp)
 	_last_turn_seen = controller.turn_count; tutorial_overlay.start_if_needed(bool(settings["tutorial_completed"]))
 
 
@@ -107,8 +102,20 @@ func _sync_cutting_board() -> void:
 
 
 func _update_action_buttons() -> void:
+	var btns: Array[Button] = [consumable_slot_0, consumable_slot_1]
+	for i in range(2):
+		var cid: String = controller.consumables.get_slot_item(i) if not _is_endless else ""
+		btns[i].visible = not cid.is_empty()
+		if not cid.is_empty():
+			var info: Dictionary = RelicDatabase.get_consumable(cid)
+			btns[i].text = str(info.get("icon", "?")); btns[i].tooltip_text = "%s: %s" % [str(info.get("name", "")), str(info.get("desc", ""))]
 	var can_sac: bool = controller.relic_manager.can_use_sacrifice() and controller.phase in [GameController.Phase.SLASHED, GameController.Phase.PIECE_1_PLACED]
 	sacrifice_button.visible = can_sac; sacrifice_button.disabled = not can_sac
+	var can_undo: bool = controller.can_undo_cut()
+	undo_cut_button.visible = can_undo; undo_cut_button.text = "↩ %d" % controller.undo_charges
+	undo_cut_button.modulate = Color(1.0, 0.85, 0.30) if (controller.soft_stuck or controller.bad_cut_pending) else Color.WHITE
+	forfeit_cut_button.visible = controller.phase == GameController.Phase.SLASHED and controller.bad_cut_pending
+	forfeit_cut_button.text = "Chịu phạt"
 	cutting_board.set_can_drag_whole(controller.phase == GameController.Phase.READY and not controller.active_constraints.forbid_uncut and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
 
 
@@ -118,7 +125,10 @@ func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	fx_controller.spawn_slash_glow(c - Vector2(120, 0), c + Vector2(120, 0), ThemePalette.get_palette(controller.floor_index)["spark"])
 	controller.apply_cut(pa, pb, ctx); tutorial_overlay.on_cut_done()
 	if controller.phase == GameController.Phase.SLASHED:
-		hud_view.set_status("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Thả cả 2 mảnh lên bàn 8x8")
+		hud_view.set_status("Kẹt cả 2 mảnh! Dùng Undo / đồ cứu hoặc Chịu phạt." if controller.bad_cut_pending else ("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Thả cả 2 mảnh lên bàn 8x8"))
+func _on_undo_cut_pressed() -> void:
+	if controller.undo_cut(): sfx.play_slash_snap(); hud_view.set_status("Đã hủy cắt (còn %d lượt Undo)" % controller.undo_charges)
+func _on_forfeit_cut_pressed() -> void: controller.forfeit_bad_cut()
 func _on_sacrifice_button_pressed() -> void:
 	if controller.relic_manager.can_use_sacrifice(): cutting_board.set_discard_mode(not cutting_board.discard_mode)
 func _on_piece_discard_requested(slot_id: int) -> void:
@@ -141,39 +151,32 @@ func _on_damage_dealt(dmg: int, bd: Dictionary, rows: Array[int], cols: Array[in
 	sfx.play_line_clear(controller.combo_streak); haptics.vibrate_line_clear(rows.size() + cols.size(), controller.combo_streak)
 	board_view.flash_cleared_lines(rows, cols); hud_view.play_boss_hit_feedback()
 	var pal: Dictionary = ThemePalette.get_palette(controller.floor_index)
-	var from_pt: Vector2 = board_view.get_clear_center_global(rows, cols)
-	var to_pt: Vector2 = hud_view.get_boss_bar_center_global()
-	fx_controller.spawn_line_clear_burst(from_pt, pal["spark"]); fx_controller.spawn_boss_hit_sparks(to_pt, pal["accent"])
-	fx_controller.spawn_floating_damage(from_pt, to_pt, dmg, pal["spark"])
-	var bombs: Array = bd.get("bomb_origins", [])
-	if not bombs.is_empty():
-		sfx.play_bomb_blast()
-		for b_pos in bombs: fx_controller.spawn_bomb_blast(board_view.get_cell_center_global(b_pos))
-	if int(bd.get("freeze_delay", 0)) > 0:
-		sfx.play_freeze_chime(); fx_controller.spawn_freeze_burst(to_pt)
+	fx_controller.spawn_line_clear_burst(board_view.get_clear_center_global(rows, cols), pal["spark"]); fx_controller.spawn_boss_hit_sparks(hud_view.get_boss_bar_center_global(), pal["accent"])
+	fx_controller.spawn_floating_damage(board_view.get_clear_center_global(rows, cols), hud_view.get_boss_bar_center_global(), dmg, pal["spark"])
+	for b_pos in bd.get("bomb_origins", []): sfx.play_bomb_blast(); fx_controller.spawn_bomb_blast(board_view.get_cell_center_global(b_pos))
+	if int(bd.get("freeze_delay", 0)) > 0: sfx.play_freeze_chime(); fx_controller.spawn_freeze_burst(hud_view.get_boss_bar_center_global())
 	hud_view.set_status("+%d DMG!" % dmg)
 
 func _on_boss_attacked(dmg: int, garbage_cells: Array[Vector2i], locked_axis: int) -> void:
 	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
 	hud_view.set_status("Boss -%d HP & khóa cắt %s!" % [dmg, "dọc" if locked_axis == CutConstraints.AxisLock.VERTICAL else "ngang"] if locked_axis != CutConstraints.AxisLock.NONE else "Boss -%d HP (+%d đá rác)!" % [dmg, garbage_cells.size()])
-
 func _on_boss_slammed(dmg: int, slam_origin: Vector2i, reason: String) -> void:
 	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
 	board_view.flash_3x3_slam(slam_origin); fx_controller.spawn_slam_dust(board_view.get_cell_center_global(slam_origin + Vector2i(1, 1)))
 	var tag := "CẮT KẸT CẢ 2 MẢNH" if reason == "bad_cut" else ("KẸT MẢNH 2" if reason == "mid_turn" else "TRUE DEADLOCK")
 	hud_view.set_status("%s! Boss đập bàn -%d HP" % [tag, dmg])
-
 func _on_relic_draft_ready(options: Array[String], floor_cleared: int) -> void:
 	sfx.play_victory(); relic_draft_popup.show_draft(options, floor_cleared, RelicDraftPopup.DRAFT_COOLDOWN_SEC, controller.relic_manager.relic_levels, controller.get_next_floor_preview())
 func _on_intermission_ready(floor_cleared: int, next_preview: Dictionary, forge_option: String) -> void:
-	sfx.play_victory(); intermission_popup.show_intermission(floor_cleared, next_preview, forge_option)
+	sfx.play_victory(); intermission_popup.show_intermission(floor_cleared, next_preview, forge_option, IntermissionPopup.COOLDOWN_SEC, controller.pending_intermission_type, controller.bounty_completed, controller.player_hp)
+func _on_consumable_pressed(slot_idx: int) -> void:
+	var res: Dictionary = controller.use_consumable(slot_idx)
+	if bool(res["used"]): sfx.play_slash_snap(); haptics.vibrate_slash()
+	if not str(res["msg"]).is_empty(): hud_view.set_status(str(res["msg"]))
 func _on_intermission_choice(choice: String) -> void: controller.choose_intermission_door(choice)
 func _on_overdrive_requested() -> void: controller.enter_overdrive()
-
 func _on_relic_selected(relic_id: String) -> void:
-	if controller.select_draft_relic(relic_id):
-		hud_view.set_status("Tầng %d/%d — %s" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, controller.boss.boss_name])
-
+	if controller.select_draft_relic(relic_id): hud_view.set_status("Tầng %d/%d — %s" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, controller.boss.boss_name])
 func _on_match_ended(victory: bool, stats: Dictionary) -> void:
 	if victory: sfx.play_victory()
 	else: sfx.play_defeat()

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Decoupled 8x8 floor terrain layer (6 Biome tiles + Bounty Gold Chests) — zero cost to DeadlockSolver.
 
-enum Tile { NONE = 0, CRACKED_STONE = 1, FROST_TILE = 2, FORGE_TILE = 3, SPORE_TILE = 4, QUICKSAND = 5, VOID_PORTAL = 6, GOLD_CHEST = 7 }
+enum Tile { NONE = 0, CRACKED_STONE = 1, FROST_TILE = 2, FORGE_TILE = 3, SPORE_TILE = 4, QUICKSAND = 5, VOID_PORTAL = 6, GOLD_CHEST = 7, OBSIDIAN_TILE = 8 }
 
 var tiles: Array[int] = []
 var spore_age: Array[int] = []
@@ -46,6 +46,8 @@ func setup_for_floor(biome_id: String, scenario: String, board_state: BoardState
 			var idxs: Array[int] = _shuffled_indices(rng)
 			portal_pair = [idxs[0], idxs[1]]
 			tiles[idxs[0]] = Tile.VOID_PORTAL; tiles[idxs[1]] = Tile.VOID_PORTAL
+		"obsidian_spire":
+			_stamp_random(Tile.OBSIDIAN_TILE, 2, rng)
 	if scenario == "BOUNTY":
 		var placed: int = 0
 		for idx in _shuffled_indices(rng):
@@ -82,6 +84,7 @@ func on_lines_cleared(board_state: BoardState, clear_mask: int, rng: RandomNumbe
 		elif t == Tile.FROST_TILE: dmg_mult *= 0.90
 		elif t == Tile.FORGE_TILE: flat_dmg += 25
 		elif t == Tile.SPORE_TILE: flat_dmg += 15; spore_age[idx] = 0
+		elif t == Tile.OBSIDIAN_TILE: flat_dmg += 15
 		elif t == Tile.GOLD_CHEST:
 			tiles[idx] = Tile.NONE; chests_remaining = maxi(0, chests_remaining - 1)
 			if chests_remaining == 0: bounty_done = true

@@ -28,6 +28,8 @@ static func pick_piece_with_constraints(
 	for i in range(scan_count):
 		var cand: BlockPiece = BlockTemplates.build_piece((off + i) % n, rng, rates, player_hp_ratio)
 		var steel_cnt: int = BossMechanicsHelper.get_steel_cell_count(boss, rng)
+		if steel_cnt == 0 and relic_manager != null and relic_manager.has_relic("steel_edge"):
+			steel_cnt = 1
 		var steel_pts: Array[Vector2i] = []
 		if steel_cnt > 0:
 			steel_pts = BlockTemplates.apply_steel_cells(cand, rng, steel_cnt)

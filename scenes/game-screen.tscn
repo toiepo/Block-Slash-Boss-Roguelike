@@ -258,6 +258,28 @@ size_flags_vertical = 3
 size_flags_stretch_ratio = 0.32
 script = ExtResource("3_cut")
 
+[node name="ConsumableSlot0" type="Button" parent="MainLayout/CuttingBoardView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 60.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 24
+text = "🔨"
+
+[node name="ConsumableSlot1" type="Button" parent="MainLayout/CuttingBoardView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 66.0
+offset_top = 8.0
+offset_right = 118.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 24
+text = "🔥"
+
 [node name="SacrificeButton" type="Button" parent="MainLayout/CuttingBoardView"]
 unique_name_in_owner = true
 visible = false
@@ -265,14 +287,47 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -62.0
+offset_left = -148.0
 offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 58.0
+offset_right = -94.0
+offset_bottom = 54.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 24
 disabled = true
 text = "🗑"
+
+[node name="UndoCutButton" type="Button" parent="MainLayout/CuttingBoardView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 54.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 20
+text = "↩ 3"
+
+[node name="ForfeitCutButton" type="Button" parent="MainLayout/CuttingBoardView"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -126.0
+offset_top = -46.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "Chịu phạt"
 
 [node name="DragDropController" type="Control" parent="."]
 unique_name_in_owner = true

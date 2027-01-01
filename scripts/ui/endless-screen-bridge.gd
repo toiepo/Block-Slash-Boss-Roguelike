@@ -12,6 +12,8 @@ var _fx: FxController = null
 var _result: ResultPopup = null
 var _sfx: ProceduralSfx = null
 var _haptics: HapticsManager = null
+var _undo_btn: Button = null
+var _forfeit_btn: Button = null
 
 
 func bind(
@@ -23,11 +25,18 @@ func bind(
 	p_result: ResultPopup,
 	p_sfx: ProceduralSfx,
 	p_haptics: HapticsManager,
-	p_save_manager: SaveManager = null
+	p_save_manager: SaveManager = null,
+	p_undo_btn: Button = null,
+	p_forfeit_btn: Button = null
 ) -> void:
 	_hud = p_hud; _board = p_board; _cutting = p_cutting; _drag = p_drag
 	_fx = p_fx; _result = p_result; _sfx = p_sfx; _haptics = p_haptics
+	_undo_btn = p_undo_btn; _forfeit_btn = p_forfeit_btn
 	if p_save_manager != null: controller.save_manager = p_save_manager
+	if _undo_btn != null:
+		_undo_btn.pressed.connect(_on_undo_pressed)
+	if _forfeit_btn != null:
+		_forfeit_btn.pressed.connect(_on_forfeit_pressed)
 
 	_board.endless_mode = true
 	_drag.relic_manager = null
@@ -71,6 +80,13 @@ func _sync_views() -> void:
 		_cutting.placed_a = controller.placed_a; _cutting.placed_b = controller.placed_b
 		_cutting.mode = CuttingBoardView.Mode.SPLIT
 		_cutting.set_soft_stuck(controller.soft_stuck); _cutting.queue_redraw()
+	if _undo_btn != null:
+		_undo_btn.visible = controller.can_undo_cut()
+		_undo_btn.text = "↩ %d" % controller.undo_charges
+		_undo_btn.modulate = Color(1.0, 0.85, 0.30) if (controller.soft_stuck or controller.bad_cut_pending) else Color.WHITE
+	if _forfeit_btn != null:
+		_forfeit_btn.visible = controller.phase == EndlessController.Phase.SLASHED and controller.bad_cut_pending
+		_forfeit_btn.text = "Bỏ qua"
 	_cutting.set_can_drag_whole(controller.phase == EndlessController.Phase.READY and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
 
 
@@ -80,7 +96,7 @@ func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	_fx.spawn_slash_glow(c - Vector2(120, 0), c + Vector2(120, 0), ThemePalette.get_endless_palette()["spark"])
 	controller.apply_cut(pa, pb, ctx)
 	if controller.phase == EndlessController.Phase.SLASHED:
-		_hud.set_status("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Đặt cả 2 mảnh lên bàn 8x8")
+		_hud.set_status("Kẹt cả 2 mảnh! Bấm Undo hoặc Bỏ qua." if controller.bad_cut_pending else ("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Đặt cả 2 mảnh lên bàn 8x8"))
 
 
 func _on_piece_drag_started(slot_id: int, piece: BlockPiece, ptr_global: Vector2, origin_global: Vector2) -> void:
@@ -122,6 +138,16 @@ func _on_new_record(new_best: int) -> void:
 func _on_garbage_pressure(_cells: Array[Vector2i]) -> void:
 	_sfx.play_boss_hit(); _haptics.vibrate_boss_hit()
 	_hud.set_status("5 lượt không ăn hàng — Thả 1 đá rác!")
+
+
+func _on_undo_pressed() -> void:
+	if controller.undo_cut():
+		_sfx.play_slash_snap()
+		_hud.set_status("Đã hủy cắt (còn %d lượt Undo)" % controller.undo_charges)
+
+
+func _on_forfeit_pressed() -> void:
+	controller.forfeit_bad_cut()
 
 
 func _on_game_over(reason: String, stats: Dictionary) -> void:

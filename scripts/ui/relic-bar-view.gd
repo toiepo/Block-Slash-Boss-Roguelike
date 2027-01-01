@@ -43,6 +43,8 @@ func set_owned_relics(ids: Array[String], levels: Dictionary = {}) -> void:
 		btn.text = "%s%d" % [str(info["icon"]), lv] if lv >= 2 else str(info["icon"])
 		btn.custom_minimum_size = Vector2(42 if lv >= 2 else 34, 30)
 		btn.add_theme_font_size_override("font_size", 15)
+		if RelicDatabase.is_boss_relic(rid):
+			ThemePalette.apply_button_theme(btn, Color(0.24, 0.17, 0.05), Color(0.98, 0.80, 0.22), Color(1.0, 0.94, 0.65), 6, 2)
 		btn.tooltip_text = "%s (Lv.%d): %s" % [str(info["name"]), lv, str(info["desc"])]
 		btn.pressed.connect(func() -> void: _on_icon_pressed(rid))
 		_icons_row.add_child(btn)

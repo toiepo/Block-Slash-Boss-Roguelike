@@ -8,7 +8,7 @@ const BOSSES_JSON_PATH: String = "res://data/bosses.json"
 const FLOOR_COUNT: int = 10
 const FLOOR_HP: Array[int] = [350, 500, 750, 1000, 1300, 1700, 2100, 2600, 3100, 3600]
 const FLOOR_ATK: Array[int] = [12, 13, 15, 17, 18, 20, 22, 24, 26, 28]
-const FLOOR_SLAM: Array[int] = [18, 19, 20, 22, 23, 25, 26, 28, 29, 30]
+const FLOOR_SLAM: Array[int] = [25, 27, 29, 31, 33, 35, 37, 39, 41, 44]
 
 const AFFIXES: Dictionary = {
 	"iron_plating": {"id": "iron_plating", "name": "Thiết Giáp", "desc": "+1 ô Thép cố định (trần 2/khối)."},

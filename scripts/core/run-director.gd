@@ -53,7 +53,7 @@ static func generate_overdrive_floor(floor_index: int, rng: RandomNumberGenerato
 		"affixes": _pick_affixes(rng, 2),
 		"hp_override": int(round(float(BossDatabase.FLOOR_HP[9]) * pow(1.3, float(steps)))),
 		"atk_override": BossDatabase.FLOOR_ATK[9] + steps * 2,
-		"slam_override": mini(45, BossDatabase.FLOOR_SLAM[9] + steps),
+		"slam_override": mini(60, BossDatabase.FLOOR_SLAM[9] + steps * 2),
 		"interval_delta": 0,
 		"is_chapter_boss": true,
 	}

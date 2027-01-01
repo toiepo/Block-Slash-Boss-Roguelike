@@ -100,7 +100,8 @@ func _test_game_screen_scene_and_rules() -> void:
 
 	gs.controller.start_new_run(42, BossDatabase.get_boss_config("stone_golem"))
 	_assert_true(gs.find_child("WholeBlockButton", true, false) == null, "WholeBlockButton removed")
-	_assert_true(gs.find_child("UndoCutButton", true, false) == null, "UndoCutButton removed")
+	var ubtn: Button = gs.find_child("UndoCutButton", true, false) as Button
+	_assert_true(ubtn != null and not ubtn.visible, "UndoCutButton exists and hidden in READY")
 	var drag_slot := {"id": -1}
 	gs.cutting_board.piece_drag_started.connect(func(sid: int, _p: BlockPiece, _pg: Vector2, _og: Vector2) -> void: drag_slot["id"] = sid)
 	gs.cutting_board.set_can_drag_whole(true)
@@ -141,6 +142,7 @@ func _test_game_screen_scene_and_rules() -> void:
 				gs.controller.board_state.set_cell(x, y, CellData.normal())
 	gs.controller.phase = GameController.Phase.READY
 	gs.controller.player_hp = 100
+	gs.controller.undo_charges = 0
 	gs.controller.apply_cut(_make_rect(2, 2), _make_rect(2, 2), {"was_uncut": false})
 	_assert_eq(str(bad_slam["reason"]), "bad_cut", "bad_cut (both unplaceable) triggers Boss Slam")
 	_assert_eq(gs.controller.player_hp, 80, "bad_cut Boss Slam deducts 20 HP")

@@ -160,7 +160,7 @@ func _test_adaptive_heal_low_hp() -> void:
 
 
 func _test_vampire_fang_relic() -> void:
-	_assert_eq(RelicDatabase.get_all_ids().size(), 15, "RelicDatabase contains 15 relics")
+	_assert_true(RelicDatabase.get_all_ids().size() >= 15 and RelicDatabase.is_valid_id("vampire_fang"), "RelicDatabase contains vampire_fang (15+ relics)")
 	var rm := RelicManager.new()
 	rm.add_relic("vampire_fang")
 	_assert_eq(rm.get_vampire_heal([CellData.normal()], 100), 0, "vampire_fang gives 0 without SWORD")

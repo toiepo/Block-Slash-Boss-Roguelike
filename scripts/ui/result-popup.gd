@@ -22,7 +22,7 @@ func _ready() -> void:
 	_overdrive_button = Button.new()
 	_overdrive_button.custom_minimum_size = Vector2(0, 64)
 	_overdrive_button.add_theme_font_size_override("font_size", 22)
-	_overdrive_button.text = "Leo tiếp Vô Hạn (Tầng 11+)"
+	_overdrive_button.text = "Vượt Giới Hạn — Leo Tầng 11+"
 	_overdrive_button.visible = false
 	ThemePalette.apply_button_theme(_overdrive_button, Color(0.96, 0.72, 0.18), Color(1.0, 0.88, 0.45), Color(0.08, 0.06, 0.04), 10, 2)
 	_overdrive_button.pressed.connect(func() -> void:
@@ -37,7 +37,8 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 	var token: int = _show_token
 	visible = true
 
-	title_label.text = "RUN VICTORY!" if victory else "DEFEAT"
+	var can_od: bool = victory and bool(stats.get("can_overdrive", false))
+	title_label.text = "CHINH PHỤC THÁP 10 TẦNG!" if can_od else ("RUN VICTORY!" if victory else "DEFEAT")
 	title_label.add_theme_color_override(
 		"font_color",
 		Color(0.25, 0.92, 0.72) if victory else Color(0.98, 0.32, 0.38)
@@ -58,9 +59,8 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 		int(stats.get("max_combo", 0)),
 		relics_line,
 	]
-	var can_od: bool = victory and bool(stats.get("can_overdrive", false))
 	if _overdrive_button != null: _overdrive_button.visible = can_od
-	play_again_button.text = "Kết thúc (Lưu chiến tích)" if can_od else "Chơi lại"
+	play_again_button.text = "Hoàn tất & Lưu chiến tích" if can_od else "Chơi lại"
 	_arm_cooldown(token, cooldown_sec)
 
 

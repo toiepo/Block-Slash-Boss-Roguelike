@@ -90,8 +90,12 @@ func refresh_ui() -> void:
 	continue_button.visible = has_save
 	if has_save:
 		var floor_num: int = int(preview["floor_index"]) + 1
-		var denom: String = "∞" if floor_num > BossDatabase.FLOOR_COUNT else str(BossDatabase.FLOOR_COUNT)
-		continue_button.text = "Tiếp tục (Tầng %d/%s • %s)" % [floor_num, denom, str(preview["boss_name"])]
+		var b_name: String = str(preview.get("biome_name", ""))
+		var b_seg: String = (" • %s" % b_name) if not b_name.is_empty() else ""
+		if bool(preview.get("overdrive_mode", false)) or floor_num > BossDatabase.FLOOR_COUNT:
+			continue_button.text = "Tiếp tục (Tầng %d Overdrive • %s)" % [floor_num, str(preview["boss_name"])]
+		else:
+			continue_button.text = "Tiếp tục (Tầng %d/%d%s • %s)" % [floor_num, BossDatabase.FLOOR_COUNT, b_seg, str(preview["boss_name"])]
 		ThemePalette.apply_button_theme(continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 		ThemePalette.apply_button_theme(new_run_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
 		_primary_button_name = "continue"

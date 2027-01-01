@@ -66,9 +66,9 @@ func _test_all_12_boss_svgs_and_mechanics() -> void:
 	var l_cut := GridSeamSlasher.evaluate_path(sq, [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 3)], fs_cons)
 	_ok(not bool(s_cut["valid"]) and bool(l_cut["valid"]), "forbid_straight blocks straight, allows L-cut")
 
-	# Plague Maw: heals on no-clear turn
+	# Plague Maw: heals 5% Max HP on no-clear turn
 	var b_pm := BossController.new(BossDatabase.get_boss_config("plague_maw")); b_pm.hp = 800
-	_eq(BossMechanicsHelper.on_turn_end_no_clear(b_pm, 3), 80, "Plague Maw heals 50+3*10=80 on miss")
+	_eq(BossMechanicsHelper.on_turn_end_no_clear(b_pm, 3), 58, "Plague Maw heals 5% Max HP (58) on miss")
 
 	# Mirror Phantom: 1 line = 50%, 2+ lines = 125%
 	var b_mp := BossController.new(BossDatabase.get_boss_config("mirror_phantom"))
@@ -160,6 +160,7 @@ func _test_save_v3_and_endless_isolation() -> void:
 		for x in range(8):
 			if (x + y) % 2 == 0: ec2.board_state.set_cell(x, y, CellData.normal())
 	ec2.phase = EndlessController.Phase.READY
+	ec2.undo_charges = 0
 	ec2.apply_cut(_rect(2, 2), _rect(2, 2), {"was_uncut": false})
 	_eq(str(bad_r["r"]), "bad_cut", "Endless bad_cut triggers instant GAME_OVER")
 	_eq(ec2.phase, EndlessController.Phase.GAME_OVER, "Endless phase is GAME_OVER on bad_cut")

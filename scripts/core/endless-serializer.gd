@@ -24,6 +24,8 @@ static func serialize_run(ec: EndlessController) -> Dictionary:
 		"slash_context": ec.slash_context,
 		"turn_had_clear": ec.turn_had_clear,
 		"soft_stuck": ec.soft_stuck,
+		"undo_charges": ec.undo_charges,
+		"bad_cut_pending": ec.bad_cut_pending,
 	}
 
 
@@ -59,6 +61,8 @@ static func deserialize_run(ec: EndlessController, data: Dictionary) -> bool:
 	ec.slash_context = data["slash_context"] if data.get("slash_context") is Dictionary else GridSeamSlasher.make_uncut_context()
 	ec.turn_had_clear = bool(data.get("turn_had_clear", false))
 	ec.soft_stuck = bool(data.get("soft_stuck", false))
+	ec.undo_charges = clampi(int(data.get("undo_charges", EndlessController.MAX_UNDO_CHARGES)), 0, EndlessController.MAX_UNDO_CHARGES)
+	ec.bad_cut_pending = bool(data.get("bad_cut_pending", false))
 	if rp in [EndlessController.Phase.SLASHED, EndlessController.Phase.PIECE_1_PLACED] and (ec.piece_a == null or ec.piece_b == null):
 		return false
 	return true

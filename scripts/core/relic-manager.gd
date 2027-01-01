@@ -10,16 +10,17 @@ var relic_levels: Dictionary = {}
 var forge_bonuses: Dictionary = {"sword_dmg": 0, "shield_val": 0, "bonus_rates": 0}
 var sacrifice_uses_this_floor: int = 0
 var sacrifice_used_this_floor: bool = false
+var gauntlet_used_this_floor: bool = false
 
 
 func reset_all() -> void:
 	owned_ids.clear(); relic_levels.clear()
 	forge_bonuses = {"sword_dmg": 0, "shield_val": 0, "bonus_rates": 0}
-	sacrifice_uses_this_floor = 0; sacrifice_used_this_floor = false
+	sacrifice_uses_this_floor = 0; sacrifice_used_this_floor = false; gauntlet_used_this_floor = false
 
 
 func reset_floor_flags() -> void:
-	sacrifice_uses_this_floor = 0; sacrifice_used_this_floor = false
+	sacrifice_uses_this_floor = 0; sacrifice_used_this_floor = false; gauntlet_used_this_floor = false
 
 
 func has_relic(relic_id: String) -> bool:
@@ -57,6 +58,10 @@ func roll_draft_options(rng: RandomNumberGenerator, count: int = 3) -> Array[Str
 	var picked: Array[String] = []
 	for k in range(mini(count, pool.size())): picked.append(pool[k])
 	return picked
+
+
+func roll_draft_options_for_floor(rng: RandomNumberGenerator, biome_id: String, is_chapter_boss: bool, is_cursed: bool, count: int = 3) -> Array[String]:
+	return RelicEffectsV04b.roll_draft_for_floor(self, rng, biome_id, is_chapter_boss, is_cursed, count)
 
 
 func build_damage_modifiers(clear_count: int, slash_context: Dictionary) -> Dictionary:
@@ -161,6 +166,7 @@ func serialize() -> Dictionary:
 		"forge_bonuses": forge_bonuses.duplicate(),
 		"sacrifice_uses_this_floor": sacrifice_uses_this_floor,
 		"sacrifice_used_this_floor": sacrifice_used_this_floor,
+		"gauntlet_used_this_floor": gauntlet_used_this_floor,
 	}
 
 
@@ -184,3 +190,4 @@ func deserialize(d: Dictionary) -> void:
 			if (fb as Dictionary).has(k): forge_bonuses[k] = maxi(0, int(fb[k]))
 	sacrifice_uses_this_floor = maxi(0, int(d.get("sacrifice_uses_this_floor", 1 if bool(d.get("sacrifice_used_this_floor", false)) else 0)))
 	sacrifice_used_this_floor = not can_use_sacrifice()
+	gauntlet_used_this_floor = bool(d.get("gauntlet_used_this_floor", false))

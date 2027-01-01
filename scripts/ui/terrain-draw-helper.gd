@@ -37,3 +37,8 @@ static func draw_terrain(canvas: CanvasItem, grid: TerrainGrid, grid_rect: Rect2
 					canvas.draw_rect(r.grow(-2.0), Color(0.98, 0.82, 0.18, 0.45), true)
 					canvas.draw_rect(r.grow(-2.0), Color(1.0, 0.94, 0.48, 0.95), false, 2.5)
 					canvas.draw_circle(c, 4.0, Color(1.0, 0.98, 0.72, 0.95))
+				TerrainGrid.Tile.OBSIDIAN_TILE:
+					canvas.draw_rect(r, Color(0.75, 0.24, 0.92, 0.30), true)
+					canvas.draw_rect(r, Color(1.0, 0.42, 0.56, 0.85), false, 2.2)
+					var d: float = cell_size * 0.20
+					canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0)]), Color(1.0, 0.52, 0.64, 0.72))

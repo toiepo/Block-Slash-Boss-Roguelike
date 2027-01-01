@@ -56,10 +56,16 @@ func load_state() -> Dictionary:
 
 func get_save_preview() -> Dictionary:
 	var data: Dictionary = load_state()
-	if data.is_empty(): return {"has_save": false, "floor_index": 0, "boss_name": ""}
-	var f_idx: int = clampi(int(data.get("floor_index", 0)), 0, BossDatabase.FLOOR_COUNT - 1)
+	if data.is_empty(): return {"has_save": false, "floor_index": 0, "boss_name": "", "biome_name": "", "overdrive_mode": false}
+	var f_idx: int = maxi(0, int(data.get("floor_index", 0)))
 	var b_dict: Dictionary = data["boss"]
-	return {"has_save": true, "floor_index": f_idx, "boss_name": str(b_dict.get("boss_name", "Stone Golem"))}
+	var biome: Dictionary = BossDatabase.get_biome(str(b_dict.get("biome_id", "stone_cavern")))
+	return {
+		"has_save": true, "floor_index": f_idx,
+		"boss_name": str(b_dict.get("boss_name", "Stone Golem")),
+		"biome_name": str(biome.get("name", "")),
+		"overdrive_mode": bool(data.get("overdrive_mode", false)),
+	}
 
 
 func clear_save() -> void:

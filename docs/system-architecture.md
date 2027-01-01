@@ -1,6 +1,6 @@
 # Block Slash — Kiến trúc Hệ thống & Thuật toán
 
-Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.4a — Data-Driven 6 Vùng Đất, 22 Boss, TerrainGrid & Dual-Mode Endless)**.
+Tài liệu tổng hợp toàn bộ cấu trúc project, phân tầng module và các thuật toán cốt lõi của **Block Slash (v0.4.0 — 6 Vùng Đất, 22 Boss, 33 Cổ Vật, 6 Đạo Cụ & Dual-Mode Endless)**.
 
 ---
 
@@ -136,6 +136,14 @@ Block_Slash_Boss_Roguelike/
 * **UI (`scripts/ui/`):**
   * `ambient-backdrop.gd` — nền biến đổi 3 lớp (7 theme hình học + độ sâu 3 tầng/vignette/Pha 2 nổi giận + viền Kịch bản Tầng + `GPUParticles2D` headless-safe).
   * `terrain-draw-helper.gd` — vẽ 7 loại ô địa hình nền bên dưới gạch; giữ nguyên 100% bảng màu 6 ô chức năng.
+
+### Hoàn thiện v0.4b (3 Tầng Vật Phẩm, 4 Trạm Ngã Ba & APK `v0.4.0`)
+* **Dữ liệu thuần (`res://data/items-and-relics.json`):** 6 Đạo cụ chiến thuật theo Vùng đất, 12 Cổ vật Bản địa (2/vùng), 6 Di Vật Độc quyền Boss (tổng **33 Cổ vật** + **6 Đạo cụ**).
+* **Core (`scripts/core/`):**
+  * `consumable-manager.gd` — tối đa **2 slot** đạo cụ 1 lần dùng (`siege_hammer`, `thaw_flame`, `steel_cutters`, `antidote_flask`, `hourglass`, `phase_cube`).
+  * `relic-effects-v04b.gd` — toàn bộ hook 12 Cổ vật Bản địa + 6 Di Vật Boss (scale `Lv.1/2/3`, độc tố Boss `poison_stacks`).
+  * `tower-flow-helper.gd` — 4 dạng Trạm Ngã Ba (`rest`, `forge`, `black_market`, `shrine`), thưởng kép `BOUNTY` (2 lượt Draft), thưởng đạo cụ `BLITZ`.
+* **UI:** 2 slot đạo cụ góc trên trái Thớt cắt (`ConsumableSlot0/1`), viền vàng Di Vật Boss (`relic-bar-view.gd`, `relic-draft-popup.gd`), modal 4 Trạm Ngã Ba (`intermission-popup.gd`), `ResultPopup` T10 **CHINH PHỤC THÁP 10 TẦNG!**, Menu hiển thị `Tầng X/10 • Vùng đất • Tên Boss`.
 
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|

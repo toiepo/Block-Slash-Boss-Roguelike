@@ -26,6 +26,8 @@ var next_recharge_shield: bool = false
 var sphinx_wants_l_cut: bool = true
 var copied_mechanic: String = ""
 var visited_biomes: Array[String] = []
+var poison_stacks: int = 0
+var golden_seal_delayed_this_cycle: bool = false
 
 
 func _init(config: Dictionary = {}) -> void:
@@ -46,14 +48,24 @@ func setup(config: Dictionary = {}) -> void:
 	if raw_aff is Array:
 		for a in raw_aff: affixes.append(str(a))
 	next_lock_axis = CutConstraints.AxisLock.VERTICAL; next_forbid_straight = true
-	next_recharge_shield = false; sphinx_wants_l_cut = true; copied_mechanic = ""
+	next_recharge_shield = false; sphinx_wants_l_cut = true; copied_mechanic = ""; poison_stacks = 0
+	golden_seal_delayed_this_cycle = false
 	boss_shield = BossMechanicsHelper.get_initial_boss_shield(self)
 
 
 func has_affix(affix_id: String) -> bool: return affixes.has(affix_id)
 func is_defeated() -> bool: return hp <= 0
 func delay_turn(amount: int) -> int:
-	var added: int = maxi(0, amount); turns_left += added; return added
+	var cap: int = attack_interval + 2
+	var room: int = maxi(0, cap - turns_left)
+	var added: int = mini(maxi(0, amount), room)
+	turns_left += added
+	return added
+
+
+func tick_poison(dmg_per_stack: int = 12) -> int:
+	if poison_stacks <= 0 or hp <= 0: return 0
+	return apply_damage(poison_stacks * maxi(1, dmg_per_stack))
 
 
 func apply_damage(dmg: int) -> int:
@@ -70,6 +82,7 @@ func tick_turn(board_state: BoardState = null, rng: RandomNumberGenerator = null
 	if turns_left > 0:
 		return {"acted": false, "dmg": 0, "garbage_count": 0, "prefer_center": false, "lock_axis": CutConstraints.AxisLock.NONE, "forbid_straight": false, "null_double": false}
 	turns_left = attack_interval
+	golden_seal_delayed_this_cycle = false
 	if boss_id == "apex_amalgam":
 		var r := rng if rng != null else RandomNumberGenerator.new()
 		copied_mechanic = BossMechanicsHelper.pick_amalgam_mechanic(self, r)
@@ -120,7 +133,8 @@ func serialize() -> Dictionary:
 		"garbage_count": garbage_count, "slam_dmg": slam_dmg, "mechanic": mechanic, "affixes": affixes.duplicate(),
 		"next_lock_axis": next_lock_axis, "next_forbid_straight": next_forbid_straight,
 		"next_recharge_shield": next_recharge_shield, "sphinx_wants_l_cut": sphinx_wants_l_cut,
-		"copied_mechanic": copied_mechanic, "visited_biomes": visited_biomes.duplicate(),
+		"copied_mechanic": copied_mechanic, "visited_biomes": visited_biomes.duplicate(), "poison_stacks": poison_stacks,
+		"golden_seal_delayed_this_cycle": golden_seal_delayed_this_cycle,
 	}
 
 
@@ -141,6 +155,8 @@ func deserialize(d: Dictionary) -> void:
 	next_lock_axis = nl if nl in [CutConstraints.AxisLock.HORIZONTAL, CutConstraints.AxisLock.VERTICAL] else CutConstraints.AxisLock.VERTICAL
 	next_forbid_straight = bool(d.get("next_forbid_straight", true)); next_recharge_shield = bool(d.get("next_recharge_shield", false))
 	sphinx_wants_l_cut = bool(d.get("sphinx_wants_l_cut", true)); copied_mechanic = str(d.get("copied_mechanic", ""))
+	poison_stacks = maxi(0, int(d.get("poison_stacks", 0)))
+	golden_seal_delayed_this_cycle = bool(d.get("golden_seal_delayed_this_cycle", false))
 	visited_biomes.clear(); var vb: Variant = d.get("visited_biomes", [])
 	if vb is Array:
 		for item in vb: visited_biomes.append(str(item))
