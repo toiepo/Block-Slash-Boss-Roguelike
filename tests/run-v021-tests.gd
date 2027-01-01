@@ -66,6 +66,9 @@ func _test_hud_colored_bars_and_shield() -> void:
 	await process_frame
 	gs.controller.boss.boss_shield = 0
 	gs.hud_view.update_state(gs.controller)
+	var phud: Control = gs.find_child("PlayerHud", true, false) as Control
+	var ml: Control = gs.find_child("MainLayout", true, false) as Control
+	_assert_true(phud != null and ml != null and phud.get_parent() == ml and phud.get_index() > gs.cutting_board.get_index(), "PlayerHud positioned below CuttingBoardView")
 
 	var boss_fill := gs.hud_view.boss_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	var player_fill := gs.hud_view.player_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat

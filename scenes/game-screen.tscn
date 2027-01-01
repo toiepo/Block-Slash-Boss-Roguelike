@@ -63,7 +63,7 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.21
+size_flags_stretch_ratio = 0.16
 script = ExtResource("5_hud")
 
 [node name="EndlessTopHud" type="PanelContainer" parent="MainLayout"]
@@ -176,61 +176,6 @@ theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
 text = "Đập 15 DMG + 2 Đá trong 3 lượt"
 
-[node name="PlayerRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="PlayerHpLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 19
-text = "HP 100/100"
-
-[node name="ShieldBadgeLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 19
-text = "🛡 +0"
-
-[node name="Spacer" type="Control" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="ComboLabel" type="Label" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.25, 0.9, 0.82, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 19
-text = "COMBO -"
-
-[node name="PlayerBarsRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PlayerHpBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerBarsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 18)
-layout_mode = 2
-size_flags_horizontal = 3
-value = 100.0
-show_percentage = false
-
-[node name="ShieldBar" type="ProgressBar" parent="MainLayout/TopHud/HudMargin/HudVBox/PlayerBarsRow"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(120, 18)
-layout_mode = 2
-max_value = 40.0
-show_percentage = false
-
 [node name="FooterRow" type="HBoxContainer" parent="MainLayout/TopHud/HudMargin/HudVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
@@ -256,14 +201,14 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.47
+size_flags_stretch_ratio = 0.49
 script = ExtResource("2_board")
 
 [node name="CuttingBoardView" type="Control" parent="MainLayout"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.32
+size_flags_stretch_ratio = 0.29
 script = ExtResource("3_cut")
 
 [node name="ConsumableSlot0" type="Button" parent="MainLayout/CuttingBoardView"]
@@ -336,6 +281,77 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
 text = "Chịu phạt"
+
+[node name="PlayerHud" type="PanelContainer" parent="MainLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+
+[node name="PlayerHudMargin" type="MarginContainer" parent="MainLayout/PlayerHud"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="PlayerHudVBox" type="VBoxContainer" parent="MainLayout/PlayerHud/PlayerHudMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PlayerRow" type="HBoxContainer" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayerHpLabel" type="Label" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 19
+text = "HP 100/100"
+
+[node name="ShieldBadgeLabel" type="Label" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 19
+text = "🛡 +0"
+
+[node name="Spacer" type="Control" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ComboLabel" type="Label" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.9, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 19
+text = "COMBO -"
+
+[node name="PlayerBarsRow" type="HBoxContainer" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayerHpBar" type="ProgressBar" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerBarsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+value = 100.0
+show_percentage = false
+
+[node name="ShieldBar" type="ProgressBar" parent="MainLayout/PlayerHud/PlayerHudMargin/PlayerHudVBox/PlayerBarsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 18)
+layout_mode = 2
+max_value = 40.0
+show_percentage = false
 
 [node name="DragDropController" type="Control" parent="."]
 unique_name_in_owner = true

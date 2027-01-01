@@ -14,6 +14,7 @@ signal boss_info_requested()
 @onready var boss_intent_box: PanelContainer = %BossIntentBox
 @onready var boss_intent_label: Label = %BossIntentLabel
 @onready var boss_hp_bar: ProgressBar = %BossHpBar
+@onready var player_hud: PanelContainer = %PlayerHud
 @onready var player_hp_label: Label = %PlayerHpLabel
 @onready var shield_badge_label: Label = %ShieldBadgeLabel
 @onready var combo_label: Label = %ComboLabel
@@ -42,7 +43,7 @@ func _ready() -> void:
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	if menu_button != null: menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	if boss_info_button != null: boss_info_button.pressed.connect(func() -> void: boss_info_requested.emit())
-	_base_pos_x = position.x
+	_base_pos_x = player_hud.position.x if player_hud != null else position.x
 	if boss_avatar_frame != null:
 		_avatar_base_x = boss_avatar_frame.position.x
 		boss_avatar_frame.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -69,8 +70,14 @@ func set_status(text: String) -> void:
 	status_label.text = text
 
 
+func set_player_hud_visible(show_bar: bool) -> void:
+	if player_hud != null: player_hud.visible = show_bar
+
+
 func apply_palette(palette: Dictionary) -> void:
 	add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["panel_bg"], palette["panel_border"], 14, 2))
+	if player_hud != null:
+		player_hud.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["panel_bg"], palette["panel_border"], 12, 2))
 	combo_label.add_theme_color_override("font_color", palette["accent"])
 	if boss_avatar_frame != null:
 		boss_avatar_frame.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["board_bg"], palette["panel_border"], 12, 2))
@@ -153,16 +160,17 @@ func play_boss_hit_feedback() -> void:
 
 
 func play_player_hit_feedback() -> void:
-	modulate = Color(1.0, 0.55, 0.55)
-	create_tween().tween_property(self, "modulate", Color.WHITE, 0.25)
+	var target: Control = player_hud if player_hud != null else self
+	target.modulate = Color(1.0, 0.55, 0.55)
+	create_tween().tween_property(target, "modulate", Color.WHITE, 0.25)
 	if _shake_tween != null and _shake_tween.is_valid():
-		_shake_tween.kill(); position.x = _base_pos_x
-	_base_pos_x = position.x
+		_shake_tween.kill(); target.position.x = _base_pos_x
+	_base_pos_x = target.position.x
 	_shake_tween = create_tween()
-	_shake_tween.tween_property(self, "position:x", _base_pos_x + 8.0, 0.04)
-	_shake_tween.tween_property(self, "position:x", _base_pos_x - 8.0, 0.04)
-	_shake_tween.tween_property(self, "position:x", _base_pos_x + 4.0, 0.04)
-	_shake_tween.tween_property(self, "position:x", _base_pos_x, 0.04)
+	_shake_tween.tween_property(target, "position:x", _base_pos_x + 8.0, 0.04)
+	_shake_tween.tween_property(target, "position:x", _base_pos_x - 8.0, 0.04)
+	_shake_tween.tween_property(target, "position:x", _base_pos_x + 4.0, 0.04)
+	_shake_tween.tween_property(target, "position:x", _base_pos_x, 0.04)
 
 
 func _on_mute_pressed() -> void:

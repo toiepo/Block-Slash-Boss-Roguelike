@@ -35,7 +35,7 @@ func _ready() -> void:
 	tutorial_overlay.tutorial_finished.connect(_on_tutorial_finished)
 
 	if _is_endless:
-		hud_view.visible = false; endless_hud_view.visible = true; sacrifice_button.visible = false
+		hud_view.visible = false; hud_view.set_player_hud_visible(false); endless_hud_view.visible = true; sacrifice_button.visible = false
 		endless_hud_view.mute_toggled.connect(_on_mute_toggled); endless_hud_view.restart_requested.connect(_on_restart_requested); endless_hud_view.menu_requested.connect(_on_menu_requested)
 		var pal: Dictionary = ThemePalette.get_endless_palette()
 		if bg_rect != null: bg_rect.color = pal["bg"]
