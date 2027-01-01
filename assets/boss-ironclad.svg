@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="6" y="6" width="116" height="116" rx="18" fill="#180F12"/>
+  <!-- Forged steel helm silhouette -->
+  <polygon points="22,42 40,18 88,18 106,42 104,90 80,112 48,112 24,90" fill="#2A2D34" stroke="#64748B" stroke-width="4"/>
+  <!-- Center crest plate -->
+  <polygon points="54,18 74,18 78,48 64,56 50,48" fill="#475569" stroke="#94A3B8" stroke-width="2.5"/>
+  <!-- Cheek plates -->
+  <polygon points="24,72 52,82 52,110 34,96" fill="#1E2228" stroke="#475569" stroke-width="2"/>
+  <polygon points="104,72 76,82 76,110 94,96" fill="#1E2228" stroke="#475569" stroke-width="2"/>
+  <!-- Glowing furnace visor slit -->
+  <rect x="28" y="56" width="72" height="16" rx="4" fill="#0F090A" stroke="#7F1D1D" stroke-width="2"/>
+  <polygon points="32,61 60,64 32,68" fill="#FF6B2B"/>
+  <polygon points="96,61 68,64 96,68" fill="#FF6B2B"/>
+  <rect x="44" y="62" width="40" height="4" rx="2" fill="#FDE047" opacity="0.9"/>
+  <!-- Rivets -->
+  <circle cx="38" cy="34" r="3.5" fill="#94A3B8"/>
+  <circle cx="90" cy="34" r="3.5" fill="#94A3B8"/>
+  <circle cx="42" cy="94" r="3" fill="#64748B"/>
+  <circle cx="86" cy="94" r="3" fill="#64748B"/>
+</svg>

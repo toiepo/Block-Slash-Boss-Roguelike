@@ -1,19 +1,29 @@
 class_name HudView
 extends PanelContainer
 
-## Top HUD displaying Floor, Boss HP/Intent (with white hit-flash), Player HP/Shield, Combo, Relics, Menu/Mute/Restart.
+## Compact Top HUD with Boss SVG avatar, colored HP/Shield bars, Boss Intent pill, Relics, and Menu/Mute/Restart.
 
 signal mute_toggled(muted: bool)
 signal restart_requested()
 signal menu_requested()
 
-@onready var boss_row: HBoxContainer = %BossRow
+const BOSS_AVATARS: Array[Texture2D] = [
+	preload("res://assets/boss-stone-golem.svg"),
+	preload("res://assets/boss-frost-warden.svg"),
+	preload("res://assets/boss-ironclad.svg"),
+]
+
+@onready var boss_avatar_frame: PanelContainer = %BossAvatarFrame
+@onready var boss_avatar: TextureRect = %BossAvatar
 @onready var boss_hp_label: Label = %BossHpLabel
+@onready var boss_intent_box: PanelContainer = %BossIntentBox
 @onready var boss_intent_label: Label = %BossIntentLabel
 @onready var boss_hp_bar: ProgressBar = %BossHpBar
 @onready var player_hp_label: Label = %PlayerHpLabel
+@onready var shield_badge_label: Label = %ShieldBadgeLabel
 @onready var combo_label: Label = %ComboLabel
 @onready var player_hp_bar: ProgressBar = %PlayerHpBar
+@onready var shield_bar: ProgressBar = %ShieldBar
 @onready var status_label: Label = %StatusLabel
 @onready var relic_bar: RelicBarView = %RelicBarView
 @onready var menu_button: Button = %MenuButton
@@ -22,8 +32,11 @@ signal menu_requested()
 
 var _boss_hp_tween: Tween = null
 var _shake_tween: Tween = null
+var _avatar_shake_tween: Tween = null
 var _base_pos_x: float = 0.0
+var _avatar_base_x: float = 0.0
 var _is_muted: bool = false
+var _last_hp_color := Color.TRANSPARENT
 
 
 func _ready() -> void:
@@ -32,6 +45,20 @@ func _ready() -> void:
 	if menu_button != null:
 		menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	_base_pos_x = position.x
+	if boss_avatar_frame != null:
+		_avatar_base_x = boss_avatar_frame.position.x
+	_init_bar_styles()
+
+
+func _init_bar_styles() -> void:
+	boss_hp_bar.add_theme_stylebox_override("background", ThemePalette.make_bar_bg_style(6))
+	boss_hp_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(ThemePalette.COLOR_BOSS_HP, 6))
+	player_hp_bar.add_theme_stylebox_override("background", ThemePalette.make_bar_bg_style(6))
+	player_hp_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(ThemePalette.COLOR_HP_HIGH, 6))
+	_last_hp_color = ThemePalette.COLOR_HP_HIGH
+	if shield_bar != null:
+		shield_bar.add_theme_stylebox_override("background", ThemePalette.make_bar_bg_style(6))
+		shield_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(ThemePalette.COLOR_SHIELD, 6))
 
 
 func set_muted(muted: bool) -> void:
@@ -44,12 +71,15 @@ func set_status(text: String) -> void:
 
 
 func apply_palette(palette: Dictionary) -> void:
-	var sb: StyleBoxFlat = ThemePalette.make_panel_style(palette["panel_bg"], palette["panel_border"], 14, 2)
-	add_theme_stylebox_override("panel", sb)
+	add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["panel_bg"], palette["panel_border"], 14, 2))
 	combo_label.add_theme_color_override("font_color", palette["accent"])
+	if boss_avatar_frame != null:
+		boss_avatar_frame.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["board_bg"], palette["panel_border"], 12, 2))
 
 
 func get_boss_bar_center_global() -> Vector2:
+	if boss_avatar_frame != null:
+		return boss_avatar_frame.global_position + boss_avatar_frame.size * 0.5
 	return boss_hp_bar.global_position + boss_hp_bar.size * 0.5
 
 
@@ -57,6 +87,10 @@ func update_state(controller: GameController) -> void:
 	if controller == null:
 		return
 	var b: BossController = controller.boss
+	var f_idx: int = clampi(controller.floor_index, 0, BOSS_AVATARS.size() - 1)
+	if boss_avatar != null and boss_avatar.texture != BOSS_AVATARS[f_idx]:
+		boss_avatar.texture = BOSS_AVATARS[f_idx]
+
 	boss_hp_bar.max_value = b.max_hp
 	if _boss_hp_tween != null and _boss_hp_tween.is_valid():
 		_boss_hp_tween.kill()
@@ -66,41 +100,62 @@ func update_state(controller: GameController) -> void:
 	boss_hp_label.text = "T%d/%d • %s  %d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, b.boss_name, b.hp, b.max_hp]
 	boss_intent_label.text = b.get_intent_text()
 	var urgent: bool = b.turns_left == 1
-	boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32) if urgent else Color(1.0, 0.78, 0.25))
+	boss_intent_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36) if urgent else Color(1.0, 0.84, 0.32))
+	if boss_intent_box != null:
+		var ibg := Color(0.28, 0.08, 0.09, 0.92) if urgent else Color(0.08, 0.10, 0.15, 0.88)
+		var ibd := Color(0.96, 0.28, 0.30, 0.95) if urgent else Color(0.96, 0.72, 0.18, 0.65)
+		boss_intent_box.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(ibg, ibd, 8, 2 if urgent else 1))
 
 	player_hp_bar.max_value = GameController.MAX_PLAYER_HP
 	player_hp_bar.value = controller.player_hp
-	var sh_txt := "  🛡 %d" % controller.player_shield if controller.player_shield > 0 else ""
-	player_hp_label.text = "HP %d/%d%s" % [controller.player_hp, GameController.MAX_PLAYER_HP, sh_txt]
+	var hp_ratio: float = float(controller.player_hp) / float(GameController.MAX_PLAYER_HP)
+	var target_hp_col: Color = ThemePalette.player_hp_color(hp_ratio)
+	if target_hp_col != _last_hp_color:
+		_last_hp_color = target_hp_col
+		player_hp_bar.add_theme_stylebox_override("fill", ThemePalette.make_bar_fill_style(target_hp_col, 6))
+
+	player_hp_label.text = "HP %d/%d" % [controller.player_hp, GameController.MAX_PLAYER_HP]
+	var has_sh: bool = controller.player_shield > 0
+	if shield_badge_label != null:
+		shield_badge_label.visible = has_sh
+		shield_badge_label.text = "🛡 +%d" % controller.player_shield
+	if shield_bar != null:
+		shield_bar.visible = has_sh
+		shield_bar.max_value = maxi(40, controller.player_shield)
+		shield_bar.value = controller.player_shield
+
 	combo_label.text = "COMBO x%d" % controller.combo_streak if controller.combo_streak > 0 else "COMBO -"
 	if relic_bar != null:
 		relic_bar.set_owned_relics(controller.relic_manager.owned_ids)
 
 
 func play_boss_hit_feedback() -> void:
-	if boss_row != null:
-		boss_row.modulate = Color(2.0, 2.0, 2.0)
-		create_tween().tween_property(boss_row, "modulate", Color.WHITE, 0.18)
-	boss_hp_bar.modulate = Color(2.0, 1.8, 1.5)
-	create_tween().tween_property(boss_hp_bar, "modulate", Color.WHITE, 0.2)
-	_micro_shake(6.0)
+	if boss_avatar_frame != null:
+		boss_avatar_frame.modulate = Color(2.2, 2.2, 2.2)
+		create_tween().tween_property(boss_avatar_frame, "modulate", Color.WHITE, 0.18)
+		if _avatar_shake_tween != null and _avatar_shake_tween.is_valid():
+			_avatar_shake_tween.kill()
+			boss_avatar_frame.position.x = _avatar_base_x
+		_avatar_base_x = boss_avatar_frame.position.x
+		_avatar_shake_tween = create_tween()
+		_avatar_shake_tween.tween_property(boss_avatar_frame, "position:x", _avatar_base_x + 6.0, 0.035)
+		_avatar_shake_tween.tween_property(boss_avatar_frame, "position:x", _avatar_base_x - 6.0, 0.035)
+		_avatar_shake_tween.tween_property(boss_avatar_frame, "position:x", _avatar_base_x, 0.035)
+	boss_hp_bar.modulate = Color(1.8, 1.5, 1.4)
+	create_tween().tween_property(boss_hp_bar, "modulate", Color.WHITE, 0.18)
 
 
 func play_player_hit_feedback() -> void:
 	modulate = Color(1.0, 0.55, 0.55)
 	create_tween().tween_property(self, "modulate", Color.WHITE, 0.25)
-	_micro_shake(8.0)
-
-
-func _micro_shake(amp: float) -> void:
 	if _shake_tween != null and _shake_tween.is_valid():
 		_shake_tween.kill()
 		position.x = _base_pos_x
 	_base_pos_x = position.x
 	_shake_tween = create_tween()
-	_shake_tween.tween_property(self, "position:x", _base_pos_x + amp, 0.04)
-	_shake_tween.tween_property(self, "position:x", _base_pos_x - amp, 0.04)
-	_shake_tween.tween_property(self, "position:x", _base_pos_x + amp * 0.5, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x + 8.0, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x - 8.0, 0.04)
+	_shake_tween.tween_property(self, "position:x", _base_pos_x + 4.0, 0.04)
 	_shake_tween.tween_property(self, "position:x", _base_pos_x, 0.04)
 
 

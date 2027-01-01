@@ -1,12 +1,13 @@
 class_name CuttingBoardPainter
 extends RefCounted
 
-## Static CanvasItem drawing helpers for CuttingBoardView (whole/split modes, seams, steel locks).
+## Static CanvasItem drawing helpers for CuttingBoardView (floor-synced palette, border seam emphasis, steel locks).
 
 
 static func draw_board(view: CuttingBoardView) -> void:
-	view.draw_rect(Rect2(Vector2.ZERO, view.size), Color(0.08, 0.11, 0.18), true)
-	view.draw_rect(Rect2(Vector2.ZERO, view.size).grow(-1.0), Color(0.22, 0.30, 0.42), false, 2.0)
+	var pal: Dictionary = view.palette
+	view.draw_rect(Rect2(Vector2.ZERO, view.size), pal["cut_bg"], true)
+	view.draw_rect(Rect2(Vector2.ZERO, view.size).grow(-1.0), pal["cut_border"], false, 2.2)
 	var font: Font = ThemeDB.fallback_font
 	if view.mode == CuttingBoardView.Mode.WHOLE and view.root_piece != null:
 		if view.hidden_slot != 0:
@@ -14,7 +15,7 @@ static func draw_board(view: CuttingBoardView) -> void:
 		if font != null:
 			var lock_txt: String = view.active_constraints.get_lock_label() if view.active_constraints != null else ""
 			var hint := lock_txt if not lock_txt.is_empty() else ("VUỐT TỪ MÉP ĐỂ CẮT • KÉO KHỐI LÊN (x1.5)" if view.can_drag_whole else "VUỐT TỪ MÉP ĐỂ CẮT (THẲNG / CHỮ L)")
-			var hcol := Color(1.0, 0.45, 0.35) if not lock_txt.is_empty() else Color(0.62, 0.72, 0.85)
+			var hcol: Color = Color(1.0, 0.45, 0.35) if not lock_txt.is_empty() else pal["cut_hint_color"]
 			view.draw_string(font, Vector2(18.0, 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 128.0, 16, hcol)
 	elif view.mode == CuttingBoardView.Mode.SPLIT:
 		draw_split_mode(view, font)
@@ -25,6 +26,7 @@ static func draw_board(view: CuttingBoardView) -> void:
 static func draw_whole_mode(view: CuttingBoardView) -> void:
 	var origin: Vector2 = view._whole_origin
 	var cell_px: float = view._whole_cell_px
+	var pal: Dictionary = view.palette
 	var valid_cut: bool = view._slash_input.active and view._slash_input.is_current_valid()
 	if valid_cut:
 		var pa: BlockPiece = view._slash_input.last_eval["piece_a"]
@@ -35,9 +37,19 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 	else:
 		CellDrawHelper.draw_piece(view, view.root_piece, origin, cell_px)
 
-	for vy in range(view.root_piece.height + 1):
-		for vx in range(view.root_piece.width + 1):
-			view.draw_circle(origin + Vector2(vx, vy) * cell_px, 3.0, Color(0.9, 0.95, 1.0, 0.32))
+	var w: int = view.root_piece.width
+	var h: int = view.root_piece.height
+	var border_dot: Color = pal["seam_border_dot"]
+	var inner_dot: Color = pal["seam_inner_dot"]
+	for vy in range(h + 1):
+		for vx in range(w + 1):
+			var pt := origin + Vector2(vx, vy) * cell_px
+			if GridSeamSlasher.is_border_vertex(Vector2i(vx, vy), w, h):
+				view.draw_circle(pt, 6.2, Color(border_dot.r, border_dot.g, border_dot.b, 0.22))
+				view.draw_circle(pt, 4.0, border_dot)
+			else:
+				view.draw_circle(pt, 2.2, inner_dot)
+
 	if view.active_constraints != null and not view.active_constraints.steel_cells.is_empty():
 		draw_steel_locks(view, origin, cell_px)
 
@@ -50,7 +62,8 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 
 
 static func draw_split_mode(view: CuttingBoardView, font: Font) -> void:
-	var slot_col := Color(0.32, 0.14, 0.16, 0.75) if view.discard_mode else Color(0.11, 0.16, 0.25, 0.7)
+	var pal: Dictionary = view.palette
+	var slot_col: Color = Color(0.32, 0.14, 0.16, 0.78) if view.discard_mode else pal["cut_slot_bg"]
 	view.draw_rect(view._slot_a_rect, slot_col, true)
 	view.draw_rect(view._slot_b_rect, slot_col, true)
 	if not view.placed_a and view.hidden_slot != 1 and view.piece_a != null:
@@ -59,7 +72,7 @@ static func draw_split_mode(view: CuttingBoardView, font: Font) -> void:
 		CellDrawHelper.draw_piece(view, view.piece_b, view._slot_b_origin, view._slot_cell_px)
 	if font != null:
 		var msg := "CHỌN MẢNH ĐỂ VỨT BỎ (1 LẦN/TẦNG)" if view.discard_mode else ("Cắt kiểu này không đặt đủ 2 mảnh — Bấm ↩" if view.soft_stuck else "KÉO TỪNG MẢNH LÊN BÀN CỜ 8x8")
-		var col := Color(1.0, 0.42, 0.36) if view.discard_mode else (Color(1.0, 0.76, 0.22) if view.soft_stuck else Color(0.62, 0.72, 0.85))
+		var col: Color = Color(1.0, 0.42, 0.36) if view.discard_mode else (Color(1.0, 0.76, 0.22) if view.soft_stuck else pal["cut_hint_color"])
 		view.draw_string(font, Vector2(18.0, 24.0), msg, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 134.0, 16, col)
 
 

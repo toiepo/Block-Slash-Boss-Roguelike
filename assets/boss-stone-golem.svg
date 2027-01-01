@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="6" y="6" width="116" height="116" rx="18" fill="#1C1814"/>
+  <!-- Chiseled stone head -->
+  <polygon points="24,32 42,18 86,18 104,32 108,82 92,108 36,108 20,82" fill="#4B433B" stroke="#8C7B68" stroke-width="4"/>
+  <polygon points="42,18 86,18 98,38 30,38" fill="#63584D"/>
+  <!-- Deep cracks -->
+  <path d="M 64 18 L 60 40 L 70 54 L 62 72" fill="none" stroke="#1E1915" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 24 62 L 42 70 L 36 86" fill="none" stroke="#1E1915" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 102 68 L 88 76 L 96 92" fill="none" stroke="#1E1915" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Glowing amber eyes -->
+  <polygon points="34,54 54,58 50,70 32,66" fill="#FACC15"/>
+  <polygon points="94,54 74,58 78,70 96,66" fill="#FACC15"/>
+  <rect x="40" y="59" width="8" height="6" rx="2" fill="#FFF7D6"/>
+  <rect x="80" y="59" width="8" height="6" rx="2" fill="#FFF7D6"/>
+  <!-- Stone jaw -->
+  <rect x="44" y="84" width="40" height="12" rx="4" fill="#2A241F" stroke="#756657" stroke-width="2.5"/>
+</svg>

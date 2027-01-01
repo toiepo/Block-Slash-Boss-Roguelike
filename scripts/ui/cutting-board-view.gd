@@ -20,6 +20,7 @@ var soft_stuck: bool = false
 var can_drag_whole: bool = false
 var active_constraints: CutConstraints = null
 var discard_mode: bool = false
+var palette: Dictionary = ThemePalette.get_palette(0)
 
 var _slash_input := SlashInputController.new()
 var _can_promote_whole: bool = false
@@ -53,6 +54,7 @@ func set_soft_stuck(active: bool) -> void: soft_stuck = active; queue_redraw()
 func set_can_drag_whole(active: bool) -> void: can_drag_whole = active; queue_redraw()
 func set_constraints(constraints: CutConstraints) -> void: active_constraints = constraints; queue_redraw()
 func set_discard_mode(active: bool) -> void: discard_mode = active; queue_redraw()
+func apply_palette(pal: Dictionary) -> void: palette = pal; queue_redraw()
 
 func get_whole_origin_global() -> Vector2:
 	_compute_layout(); return global_position + _whole_origin

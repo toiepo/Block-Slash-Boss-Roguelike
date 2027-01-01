@@ -1,10 +1,21 @@
 class_name MainMenu
 extends Control
 
-## Portrait main menu scene with Continue (valid v2 save only), New Run, SFX & Haptics toggles.
+## Portrait main menu with faint 8x8 decorative grid, button hierarchy, Vietnamese subtitle, and v2 Continue.
 
 const GAME_SCENE_PATH: String = "res://scenes/game-screen.tscn"
+const COLOR_PRIMARY_BG := Color(0.96, 0.72, 0.18)       # #F5B82E
+const COLOR_PRIMARY_BORDER := Color(1.0, 0.88, 0.45)
+const COLOR_PRIMARY_TEXT := Color(0.08, 0.06, 0.04)
+const COLOR_SECONDARY_BG := Color(0.11, 0.15, 0.22)
+const COLOR_SECONDARY_BORDER := Color(0.23, 0.27, 0.35) # #3A4659
+const COLOR_SECONDARY_TEXT := Color(0.90, 0.94, 0.98)
+const COLOR_TOGGLE_ON_BG := Color(0.08, 0.18, 0.20)
+const COLOR_TOGGLE_ON_ACCENT := Color(0.18, 0.83, 0.75) # #2DD4BF
+const COLOR_TOGGLE_OFF_BG := Color(0.10, 0.12, 0.16)
+const COLOR_TOGGLE_OFF_TEXT := Color(0.52, 0.58, 0.67)
 
+@onready var subtitle_label: Label = %Subtitle
 @onready var continue_button: Button = %ContinueButton
 @onready var new_run_button: Button = %NewRunButton
 @onready var sfx_toggle_button: Button = %SfxToggleButton
@@ -13,22 +24,40 @@ const GAME_SCENE_PATH: String = "res://scenes/game-screen.tscn"
 var save_manager := SaveManager.new()
 var _muted: bool = false
 var _haptics: bool = true
+var _primary_button_name: String = "new_run"
 
 
 func _ready() -> void:
+	resized.connect(queue_redraw)
 	continue_button.pressed.connect(_on_continue_pressed)
 	new_run_button.pressed.connect(_on_new_run_pressed)
 	sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
 	haptics_toggle_button.pressed.connect(_on_haptics_toggle_pressed)
 	refresh_ui()
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.075, 0.135), true)
+	# Subtle 8x8 decorative grid backdrop behind the title screen.
+	var grid_side: float = maxf(240.0, minf(size.x * 0.92, size.y * 0.56))
+	var cell: float = grid_side / 8.0
+	var origin := Vector2((size.x - grid_side) * 0.5, (size.y - grid_side) * 0.5)
+	var line_col := Color(0.32, 0.44, 0.64, 0.11)
+	var tile_col := Color(0.18, 0.83, 0.75, 0.05)
+	for y in range(8):
+		for x in range(8):
+			var r := Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)).grow(-3.0)
+			if (x * 7 + y * 5) % 9 == 0:
+				draw_rect(r, tile_col, true)
+			draw_rect(r, line_col, false, 1.5)
 
 
 func refresh_ui() -> void:
 	var settings: Dictionary = save_manager.load_settings()
 	_muted = bool(settings["muted"])
 	_haptics = bool(settings["haptics_enabled"])
-	sfx_toggle_button.text = "Âm thanh: TẮT" if _muted else "Âm thanh: BẬT"
-	haptics_toggle_button.text = "Rung: BẬT" if _haptics else "Rung: TẮT"
+	_refresh_toggles()
 
 	var preview: Dictionary = save_manager.get_save_preview()
 	var has_save: bool = bool(preview["has_save"])
@@ -39,6 +68,29 @@ func refresh_ui() -> void:
 			BossDatabase.FLOOR_COUNT,
 			str(preview["boss_name"]),
 		]
+		ThemePalette.apply_button_theme(continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
+		ThemePalette.apply_button_theme(new_run_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
+		_primary_button_name = "continue"
+	else:
+		ThemePalette.apply_button_theme(new_run_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
+		_primary_button_name = "new_run"
+
+
+func get_primary_button_name() -> String:
+	return _primary_button_name
+
+
+func _refresh_toggles() -> void:
+	sfx_toggle_button.text = "Âm thanh: TẮT" if _muted else "Âm thanh: BẬT"
+	haptics_toggle_button.text = "Rung: BẬT" if _haptics else "Rung: TẮT"
+	if not _muted:
+		ThemePalette.apply_button_theme(sfx_toggle_button, COLOR_TOGGLE_ON_BG, COLOR_TOGGLE_ON_ACCENT, COLOR_TOGGLE_ON_ACCENT, 10, 2)
+	else:
+		ThemePalette.apply_button_theme(sfx_toggle_button, COLOR_TOGGLE_OFF_BG, COLOR_SECONDARY_BORDER, COLOR_TOGGLE_OFF_TEXT, 10, 1)
+	if _haptics:
+		ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_ON_BG, COLOR_TOGGLE_ON_ACCENT, COLOR_TOGGLE_ON_ACCENT, 10, 2)
+	else:
+		ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_OFF_BG, COLOR_SECONDARY_BORDER, COLOR_TOGGLE_OFF_TEXT, 10, 1)
 
 
 func _on_continue_pressed() -> void:
@@ -55,10 +107,10 @@ func _on_new_run_pressed() -> void:
 func _on_sfx_toggle_pressed() -> void:
 	_muted = not _muted
 	save_manager.save_muted(_muted)
-	sfx_toggle_button.text = "Âm thanh: TẮT" if _muted else "Âm thanh: BẬT"
+	_refresh_toggles()
 
 
 func _on_haptics_toggle_pressed() -> void:
 	_haptics = not _haptics
 	save_manager.save_haptics_enabled(_haptics)
-	haptics_toggle_button.text = "Rung: BẬT" if _haptics else "Rung: TẮT"
+	_refresh_toggles()

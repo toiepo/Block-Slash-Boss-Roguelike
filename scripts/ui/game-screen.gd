@@ -83,6 +83,7 @@ func _apply_floor_theme(f_idx: int) -> void:
 		create_tween().tween_property(bg_rect, "color", pal["bg"], 0.35)
 	hud_view.apply_palette(pal)
 	board_view.apply_palette(pal)
+	cutting_board.apply_palette(pal)
 
 
 func _sync_cutting_board() -> void:
