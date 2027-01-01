@@ -6,15 +6,20 @@ extends RefCounted
 
 static func draw_board(view: CuttingBoardView) -> void:
 	var pal: Dictionary = view.palette
-	view.draw_rect(Rect2(Vector2.ZERO, view.size), pal["cut_bg"], true)
-	view.draw_rect(Rect2(Vector2.ZERO, view.size).grow(-1.0), pal["cut_border"], false, 2.2)
+	var skin: String = view.endless_skin_id
+	if not skin.is_empty():
+		BlockSkinPainter.draw_cutting_tray(view, view.size, skin)
+	else:
+		view.draw_rect(Rect2(Vector2.ZERO, view.size), pal["cut_bg"], true)
+		view.draw_rect(Rect2(Vector2.ZERO, view.size).grow(-1.0), pal["cut_border"], false, 2.2)
 	var font: Font = ThemeDB.fallback_font
 	if view.mode == CuttingBoardView.Mode.WHOLE and view.root_piece != null:
 		if view.hidden_slot != 0:
 			draw_whole_mode(view)
 		if font != null:
 			var lock_txt: String = view.active_constraints.get_lock_label() if view.active_constraints != null else ""
-			var hint := lock_txt if not lock_txt.is_empty() else ("VUỐT TỪ MÉP ĐỂ CẮT • KÉO KHỐI LÊN (x1.5)" if view.can_drag_whole else "VUỐT TỪ MÉP ĐỂ CẮT (THẲNG / CHỮ L)")
+			var base_hint := "VUỐT ĐỂ CẮT" if not skin.is_empty() else ("VUỐT TỪ MÉP ĐỂ CẮT • KÉO KHỐI LÊN (x1.5)" if view.can_drag_whole else "VUỐT TỪ MÉP ĐỂ CẮT (THẲNG / CHỮ L)")
+			var hint := lock_txt if not lock_txt.is_empty() else base_hint
 			var hcol: Color = Color(1.0, 0.45, 0.35) if not lock_txt.is_empty() else pal["cut_hint_color"]
 			view.draw_string(font, Vector2(18.0, 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 128.0, 16, hcol)
 	elif view.mode == CuttingBoardView.Mode.SPLIT:
@@ -27,15 +32,16 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 	var origin: Vector2 = view._whole_origin
 	var cell_px: float = view._whole_cell_px
 	var pal: Dictionary = view.palette
+	var skin: String = view.endless_skin_id
 	var valid_cut: bool = view._slash_input.active and view._slash_input.is_current_valid()
 	if valid_cut:
 		var pa: BlockPiece = view._slash_input.last_eval["piece_a"]
 		var pb: BlockPiece = view._slash_input.last_eval["piece_b"]
 		var offs: Array[Vector2] = SlashInputController.compute_split_offsets(pa, pb, 10.0)
-		CellDrawHelper.draw_piece(view, pa, origin + Vector2(pa.parent_offset) * cell_px + offs[0], cell_px)
-		CellDrawHelper.draw_piece(view, pb, origin + Vector2(pb.parent_offset) * cell_px + offs[1], cell_px)
+		_draw_p(view, pa, origin + Vector2(pa.parent_offset) * cell_px + offs[0], cell_px, skin)
+		_draw_p(view, pb, origin + Vector2(pb.parent_offset) * cell_px + offs[1], cell_px, skin)
 	else:
-		CellDrawHelper.draw_piece(view, view.root_piece, origin, cell_px)
+		_draw_p(view, view.root_piece, origin, cell_px, skin)
 
 	var w: int = view.root_piece.width
 	var h: int = view.root_piece.height
@@ -56,24 +62,40 @@ static func draw_whole_mode(view: CuttingBoardView) -> void:
 	var pts: Array[Vector2i] = view._slash_input.get_path()
 	if pts.size() >= 2:
 		var bad: bool = int(view._slash_input.last_eval.get("components", 0)) >= 3
-		var line_col := Color(0.98, 0.85, 0.25) if valid_cut else (Color(0.96, 0.25, 0.37) if bad else Color(0.35, 0.88, 1.0))
+		var skin_slash: Color = EndlessSkinConfig.get_skin(skin)["slash_color"] if not skin.is_empty() else Color(0.98, 0.85, 0.25)
+		var line_col: Color = skin_slash if valid_cut else (Color(0.96, 0.25, 0.37) if bad else Color(0.35, 0.88, 1.0))
+		var glow_col := Color(line_col.r, line_col.g, line_col.b, 0.38)
 		for i in range(pts.size() - 1):
-			view.draw_line(origin + Vector2(pts[i]) * cell_px, origin + Vector2(pts[i + 1]) * cell_px, line_col, 6.0, true)
+			var a := origin + Vector2(pts[i]) * cell_px
+			var b := origin + Vector2(pts[i + 1]) * cell_px
+			view.draw_line(a, b, glow_col, 13.0, true)
+			view.draw_line(a, b, line_col, 6.2, true)
+			view.draw_line(a, b, Color(1, 1, 1, 0.92), 2.4, true)
+		var tip := origin + Vector2(pts[pts.size() - 1]) * cell_px
+		view.draw_circle(tip, 6.5, glow_col)
+		view.draw_circle(tip, 3.0, Color.WHITE)
 
 
 static func draw_split_mode(view: CuttingBoardView, font: Font) -> void:
 	var pal: Dictionary = view.palette
+	var skin: String = view.endless_skin_id
+	var pop_shift: float = (1.0 - view._split_pop) * 14.0
 	var slot_col: Color = Color(0.32, 0.14, 0.16, 0.78) if view.discard_mode else pal["cut_slot_bg"]
 	view.draw_rect(view._slot_a_rect, slot_col, true)
 	view.draw_rect(view._slot_b_rect, slot_col, true)
 	if not view.placed_a and view.hidden_slot != 1 and view.piece_a != null:
-		CellDrawHelper.draw_piece(view, view.piece_a, view._slot_a_origin, view._slot_cell_px)
+		_draw_p(view, view.piece_a, view._slot_a_origin + Vector2(pop_shift, 0.0), view._slot_cell_px, skin)
 	if not view.placed_b and view.hidden_slot != 2 and view.piece_b != null:
-		CellDrawHelper.draw_piece(view, view.piece_b, view._slot_b_origin, view._slot_cell_px)
+		_draw_p(view, view.piece_b, view._slot_b_origin - Vector2(pop_shift, 0.0), view._slot_cell_px, skin)
 	if font != null:
 		var msg := "CHỌN MẢNH ĐỂ VỨT BỎ (1 LẦN/TẦNG)" if view.discard_mode else ("CẢNH BÁO: KHÔNG ĐẶT ĐỦ 2 MẢNH!" if view.soft_stuck else "KÉO TỪNG MẢNH LÊN BÀN CỜ 8x8")
 		var col: Color = Color(1.0, 0.42, 0.36) if view.discard_mode else (Color(1.0, 0.76, 0.22) if view.soft_stuck else pal["cut_hint_color"])
 		view.draw_string(font, Vector2(18.0, 24.0), msg, HORIZONTAL_ALIGNMENT_LEFT, view.size.x - 134.0, 16, col)
+
+
+static func _draw_p(view: CanvasItem, piece: BlockPiece, origin: Vector2, cell_px: float, skin: String) -> void:
+	if not skin.is_empty(): BlockSkinPainter.draw_piece(view, piece, origin, cell_px, skin)
+	else: CellDrawHelper.draw_piece(view, piece, origin, cell_px)
 
 
 static func draw_steel_locks(view: CuttingBoardView, origin: Vector2, cell_px: float) -> void:

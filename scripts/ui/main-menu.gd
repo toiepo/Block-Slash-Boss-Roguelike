@@ -26,6 +26,8 @@ const COLOR_TOGGLE_OFF_TEXT := Color(0.52, 0.58, 0.67)
 @onready var new_run_button: Button = %NewRunButton
 @onready var sfx_toggle_button: Button = %SfxToggleButton
 @onready var haptics_toggle_button: Button = %HapticsToggleButton
+@onready var settings_button: Button = %SettingsButton
+@onready var settings_popup: SettingsPopup = %SettingsPopup
 
 var save_manager := SaveManager.new()
 var _muted: bool = false
@@ -41,6 +43,11 @@ func _ready() -> void:
 	new_run_button.pressed.connect(_on_new_run_pressed)
 	sfx_toggle_button.pressed.connect(_on_sfx_toggle_pressed)
 	haptics_toggle_button.pressed.connect(_on_haptics_toggle_pressed)
+	if settings_button != null:
+		settings_button.pressed.connect(func() -> void: settings_popup.open_settings(save_manager))
+	if settings_popup != null:
+		settings_popup.sfx_toggled.connect(func(m: bool) -> void: _muted = m; _refresh_toggles())
+		settings_popup.haptics_toggled.connect(func(h: bool) -> void: _haptics = h; _refresh_toggles())
 	refresh_ui()
 	queue_redraw()
 
@@ -115,10 +122,9 @@ func _refresh_toggles() -> void:
 		ThemePalette.apply_button_theme(sfx_toggle_button, COLOR_TOGGLE_ON_BG, COLOR_TOGGLE_ON_ACCENT, COLOR_TOGGLE_ON_ACCENT, 10, 2)
 	else:
 		ThemePalette.apply_button_theme(sfx_toggle_button, COLOR_TOGGLE_OFF_BG, COLOR_SECONDARY_BORDER, COLOR_TOGGLE_OFF_TEXT, 10, 1)
-	if _haptics:
-		ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_ON_BG, COLOR_TOGGLE_ON_ACCENT, COLOR_TOGGLE_ON_ACCENT, 10, 2)
-	else:
-		ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_OFF_BG, COLOR_SECONDARY_BORDER, COLOR_TOGGLE_OFF_TEXT, 10, 1)
+	ThemePalette.apply_button_theme(haptics_toggle_button, COLOR_TOGGLE_ON_BG if _haptics else COLOR_TOGGLE_OFF_BG, COLOR_TOGGLE_ON_ACCENT if _haptics else COLOR_SECONDARY_BORDER, COLOR_TOGGLE_ON_ACCENT if _haptics else COLOR_TOGGLE_OFF_TEXT, 10, 2 if _haptics else 1)
+	if settings_button != null:
+		ThemePalette.apply_button_theme(settings_button, COLOR_SECONDARY_BG, Color(0.36, 0.72, 0.96, 0.8), COLOR_SECONDARY_TEXT, 10, 2)
 
 
 func _on_endless_continue_pressed() -> void:

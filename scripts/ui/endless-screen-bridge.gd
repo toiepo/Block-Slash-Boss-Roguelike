@@ -14,6 +14,8 @@ var _sfx: ProceduralSfx = null
 var _haptics: HapticsManager = null
 var _undo_btn: Button = null
 var _forfeit_btn: Button = null
+var _backdrop: EndlessBackdrop = null
+var _skin_id: String = EndlessSkinConfig.DEFAULT_SKIN
 
 
 func bind(
@@ -27,11 +29,12 @@ func bind(
 	p_haptics: HapticsManager,
 	p_save_manager: SaveManager = null,
 	p_undo_btn: Button = null,
-	p_forfeit_btn: Button = null
+	p_forfeit_btn: Button = null,
+	p_backdrop: EndlessBackdrop = null
 ) -> void:
 	_hud = p_hud; _board = p_board; _cutting = p_cutting; _drag = p_drag
 	_fx = p_fx; _result = p_result; _sfx = p_sfx; _haptics = p_haptics
-	_undo_btn = p_undo_btn; _forfeit_btn = p_forfeit_btn
+	_undo_btn = p_undo_btn; _forfeit_btn = p_forfeit_btn; _backdrop = p_backdrop
 	if p_save_manager != null: controller.save_manager = p_save_manager
 	if _undo_btn != null:
 		_undo_btn.pressed.connect(_on_undo_pressed)
@@ -54,9 +57,23 @@ func bind(
 
 func start(start_fresh: bool) -> void:
 	_hud.reset_record_badge()
+	apply_skin(controller.save_manager.load_endless_skin())
 	if start_fresh or not controller.try_resume_run():
 		controller.start_new_run()
 	_sync_views()
+
+
+func apply_skin(skin_id: String) -> void:
+	_skin_id = skin_id if EndlessSkinConfig.is_valid_skin(skin_id) else EndlessSkinConfig.DEFAULT_SKIN
+	var sk: Dictionary = EndlessSkinConfig.get_skin(_skin_id)
+	if _backdrop != null: _backdrop.apply_skin(_skin_id)
+	if _hud != null: _hud.apply_skin(_skin_id)
+	if _board != null: _board.set_endless_skin(_skin_id)
+	if _cutting != null: _cutting.set_endless_skin(_skin_id)
+	if _drag != null: _drag.endless_skin_id = _skin_id; _drag.queue_redraw()
+	if _undo_btn != null:
+		_undo_btn.add_theme_stylebox_override("normal", EndlessSkinConfig.make_undo_style(_skin_id))
+		_undo_btn.add_theme_color_override("font_color", sk["undo_text"])
 
 
 func restart() -> void:
@@ -87,13 +104,17 @@ func _sync_views() -> void:
 	if _forfeit_btn != null:
 		_forfeit_btn.visible = controller.phase == EndlessController.Phase.SLASHED and controller.bad_cut_pending
 		_forfeit_btn.text = "Bỏ qua"
-	_cutting.set_can_drag_whole(controller.phase == EndlessController.Phase.READY and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
+	_cutting.set_can_drag_whole(controller.phase == EndlessController.Phase.READY)
 
 
 func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	_sfx.play_slash_snap(); _haptics.vibrate_slash()
+	_fx.trigger_hit_stop(0.032)
+	var pts: Array[Vector2] = _cutting.get_last_slash_global()
 	var c := _cutting.global_position + _cutting.size * 0.5
-	_fx.spawn_slash_glow(c - Vector2(120, 0), c + Vector2(120, 0), ThemePalette.get_endless_palette()["spark"])
+	var p0: Vector2 = pts[0] if pts.size() >= 2 else c - Vector2(120, 0)
+	var p1: Vector2 = pts[1] if pts.size() >= 2 else c + Vector2(120, 0)
+	_fx.spawn_slash_glow(p0, p1, EndlessSkinConfig.get_skin(_skin_id)["slash_color"])
 	controller.apply_cut(pa, pb, ctx)
 	if controller.phase == EndlessController.Phase.SLASHED:
 		_hud.set_status("Kẹt cả 2 mảnh! Bấm Undo hoặc Bỏ qua." if controller.bad_cut_pending else ("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Đặt cả 2 mảnh lên bàn 8x8"))
@@ -108,8 +129,10 @@ func _on_piece_drag_started(slot_id: int, piece: BlockPiece, ptr_global: Vector2
 	_drag.start_drag(slot_id, piece, ptr_global, origin_global, controller.slash_context, controller.combo_streak)
 
 
-func _on_piece_dropped(slot_id: int, _piece: BlockPiece, gx: int, gy: int) -> void:
-	if controller.place_piece(slot_id, gx, gy): _sfx.play_place_piece(); _haptics.vibrate_place()
+func _on_piece_dropped(slot_id: int, piece: BlockPiece, gx: int, gy: int) -> void:
+	if controller.place_piece(slot_id, gx, gy):
+		_sfx.play_place_piece(); _haptics.vibrate_place()
+		_board.play_place_bounce(piece, gx, gy)
 	_cutting.set_hidden_slot(-1)
 
 
@@ -120,7 +143,7 @@ func _on_points_scored(pts: int, bd: Dictionary, rows: Array[int], cols: Array[i
 	var from_pt: Vector2 = _board.get_clear_center_global(rows, cols)
 	var to_pt: Vector2 = _hud.get_score_center_global()
 	var is_ac: bool = bool(bd.get("is_all_clear", false))
-	_fx.spawn_line_clear_burst(from_pt, Color(1.0, 0.45, 0.22) if is_ac else Color(1.0, 0.86, 0.28))
+	_fx.spawn_skin_clear_burst(from_pt, _skin_id, is_ac)
 	_fx.spawn_floating_score(from_pt, to_pt, pts, is_ac)
 	var bombs: Array = bd.get("bomb_origins", [])
 	if not bombs.is_empty():

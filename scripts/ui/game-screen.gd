@@ -6,6 +6,7 @@ extends Control
 const MENU_SCENE_PATH: String = "res://scenes/main-menu.tscn"
 
 @onready var bg_rect: ColorRect = $Background; @onready var ambient_backdrop: AmbientBackdrop = %AmbientBackdrop
+@onready var endless_backdrop: EndlessBackdrop = %EndlessBackdrop; @onready var settings_popup: SettingsPopup = %SettingsPopup
 @onready var hud_view: HudView = %TopHud; @onready var endless_hud_view: EndlessHudView = %EndlessTopHud
 @onready var board_view: BoardView = %BoardView; @onready var cutting_board: CuttingBoardView = %CuttingBoardView
 @onready var consumable_slot_0: Button = %ConsumableSlot0; @onready var consumable_slot_1: Button = %ConsumableSlot1
@@ -36,14 +37,15 @@ func _ready() -> void:
 
 	if _is_endless:
 		hud_view.visible = false; hud_view.set_player_hud_visible(false); endless_hud_view.visible = true; sacrifice_button.visible = false
-		endless_hud_view.mute_toggled.connect(_on_mute_toggled); endless_hud_view.restart_requested.connect(_on_restart_requested); endless_hud_view.menu_requested.connect(_on_menu_requested)
-		var pal: Dictionary = ThemePalette.get_endless_palette()
-		if bg_rect != null: bg_rect.color = pal["bg"]
-		ambient_backdrop.apply_state(pal, 0, "STANDARD", false)
-		endless_hud_view.apply_palette(pal); board_view.apply_palette(pal); cutting_board.apply_palette(pal)
+		ambient_backdrop.visible = false; endless_backdrop.visible = true
+		endless_hud_view.mute_toggled.connect(_on_mute_toggled); endless_hud_view.restart_requested.connect(_on_restart_requested)
+		endless_hud_view.menu_requested.connect(_on_menu_requested); endless_hud_view.settings_requested.connect(func() -> void: settings_popup.open_settings(controller.save_manager))
+		settings_popup.sfx_toggled.connect(_on_mute_toggled); settings_popup.haptics_toggled.connect(func(on: bool) -> void: haptics.set_enabled(on))
+		settings_popup.endless_skin_changed.connect(func(sid: String) -> void: _endless_bridge.apply_skin(sid))
 		_endless_bridge = EndlessScreenBridge.new()
-		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager, undo_cut_button, forfeit_cut_button)
+		_endless_bridge.bind(endless_hud_view, board_view, cutting_board, drag_controller, fx_controller, result_popup, sfx, haptics, controller.save_manager, undo_cut_button, forfeit_cut_button, endless_backdrop)
 		_endless_bridge.start(fresh); return
+	endless_backdrop.visible = false; ambient_backdrop.visible = true
 	drag_controller.relic_manager = controller.relic_manager
 	hud_view.mute_toggled.connect(_on_mute_toggled); hud_view.restart_requested.connect(_on_restart_requested); hud_view.menu_requested.connect(_on_menu_requested); hud_view.boss_info_requested.connect(_on_boss_info_requested)
 	relic_draft_popup.relic_selected.connect(_on_relic_selected); intermission_popup.choice_selected.connect(_on_intermission_choice)
@@ -119,7 +121,7 @@ func _update_action_buttons() -> void:
 	undo_cut_button.modulate = Color(1.0, 0.85, 0.30) if (controller.soft_stuck or controller.bad_cut_pending) else Color.WHITE
 	forfeit_cut_button.visible = controller.phase == GameController.Phase.SLASHED and controller.bad_cut_pending
 	forfeit_cut_button.text = "Chịu phạt"
-	cutting_board.set_can_drag_whole(controller.phase == GameController.Phase.READY and not controller.active_constraints.forbid_uncut and DeadlockSolver.can_place_single(controller.board_state.board, controller.root_piece))
+	cutting_board.set_can_drag_whole(controller.phase == GameController.Phase.READY and not controller.active_constraints.forbid_uncut)
 
 
 func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:

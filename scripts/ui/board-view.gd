@@ -6,30 +6,28 @@ extends Control
 var board_state: BoardState = null
 var terrain_grid: TerrainGrid = null
 var endless_mode: bool = false
+var endless_skin_id: String = ""
+var _bounce_mask: int = 0
+var _bounce_scale: float = 1.0
 var _grid_rect := Rect2()
 var _cell_size: float = 64.0
 
-var _preview_piece: BlockPiece = null
-var _preview_gx: int = -99
-var _preview_gy: int = -99
-var _preview_valid: bool = false
-var _preview_rows: Array[int] = []
-var _preview_cols: Array[int] = []
-var _preview_clear_mask: int = 0
-var _preview_dmg: int = 0
-var _preview_badge: String = ""
-var _last_cache_key: String = ""
-var _cache_eval_count: int = 0
-
-var _flash_rows: Array[int] = []
-var _flash_cols: Array[int] = []
-var _flash_alpha: float = 0.0
-var _slam_origin := Vector2i(-1, -1)
-var _slam_alpha: float = 0.0
-var _palette: Dictionary = ThemePalette.get_palette(0)
+var _preview_piece: BlockPiece = null; var _preview_gx: int = -99; var _preview_gy: int = -99
+var _preview_valid: bool = false; var _preview_rows: Array[int] = []; var _preview_cols: Array[int] = []
+var _preview_clear_mask: int = 0; var _preview_dmg: int = 0; var _preview_badge: String = ""
+var _last_cache_key: String = ""; var _cache_eval_count: int = 0
+var _flash_rows: Array[int] = []; var _flash_cols: Array[int] = []; var _flash_alpha: float = 0.0
+var _slam_origin := Vector2i(-1, -1); var _slam_alpha: float = 0.0; var _palette: Dictionary = ThemePalette.get_palette(0)
 
 
 func apply_palette(palette: Dictionary) -> void: _palette = palette; queue_redraw()
+func set_endless_skin(skin_id: String) -> void: endless_skin_id = skin_id; queue_redraw()
+func play_place_bounce(piece: BlockPiece, gx: int, gy: int) -> void:
+	if piece == null or DisplayServer.get_name() == "headless" or not is_inside_tree(): return
+	_bounce_mask = piece.to_board_mask(gx, gy); _bounce_scale = 1.08
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void: _bounce_scale = v; queue_redraw(), 1.08, 1.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.finished.connect(func() -> void: _bounce_mask = 0; queue_redraw())
 func get_cell_center_global(cell: Vector2i) -> Vector2:
 	_recompute_layout_if_needed(); return global_position + _grid_rect.position + (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size
 func get_clear_center_global(rows: Array[int], cols: Array[int]) -> Vector2:
@@ -125,22 +123,32 @@ func _recompute_layout() -> void:
 
 func _draw() -> void:
 	_recompute_layout_if_needed()
-	draw_rect(_grid_rect.grow(6.0), _palette["board_bg"], true)
-	draw_rect(_grid_rect.grow(6.0), _palette["board_frame"], false, 2.5)
-	for y in range(Bitboard64.BOARD_SIZE):
-		for x in range(Bitboard64.BOARD_SIZE):
-			var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
-			draw_rect(r.grow(-1.5), _palette["tile_a"] if (x + y) % 2 == 0 else _palette["tile_b"], true)
+	var use_skin: bool = endless_mode and not endless_skin_id.is_empty()
+	if use_skin:
+		BlockSkinPainter.draw_board_frame(self, _grid_rect, _cell_size, endless_skin_id)
+	else:
+		draw_rect(_grid_rect.grow(6.0), _palette["board_bg"], true)
+		draw_rect(_grid_rect.grow(6.0), _palette["board_frame"], false, 2.5)
+		for y in range(Bitboard64.BOARD_SIZE):
+			for x in range(Bitboard64.BOARD_SIZE):
+				var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
+				draw_rect(r.grow(-1.5), _palette["tile_a"] if (x + y) % 2 == 0 else _palette["tile_b"], true)
 	if terrain_grid != null: TerrainDrawHelper.draw_terrain(self, terrain_grid, _grid_rect, _cell_size)
 	for y in range(Bitboard64.BOARD_SIZE):
 		for x in range(Bitboard64.BOARD_SIZE):
 			if board_state != null:
 				var cdata: CellData = board_state.get_cell(x, y)
 				if not cdata.is_empty():
+					var bit_idx: int = Bitboard64.bit_index(x, y)
 					var r := Rect2(_grid_rect.position + Vector2(x, y) * _cell_size, Vector2(_cell_size, _cell_size))
-					var is_glow: bool = _preview_rows.has(y) or _preview_cols.has(x) or (_preview_clear_mask & (1 << Bitboard64.bit_index(x, y))) != 0
-					CellDrawHelper.draw_cell(self, r, cdata, 1.0, is_glow)
-	_draw_line_overlays(_preview_rows, _preview_cols, Color(0.98, 0.80, 0.08, 0.22))
+					if (_bounce_mask & (1 << bit_idx)) != 0 and _bounce_scale > 1.001:
+						r = r.grow(_cell_size * (_bounce_scale - 1.0) * 0.5)
+					var is_glow: bool = _preview_rows.has(y) or _preview_cols.has(x) or (_preview_clear_mask & (1 << bit_idx)) != 0
+					if use_skin: BlockSkinPainter.draw_cell(self, r, cdata, endless_skin_id, 1.0, is_glow)
+					else: CellDrawHelper.draw_cell(self, r, cdata, 1.0, is_glow)
+	var ov_col: Color = EndlessSkinConfig.get_skin(endless_skin_id)["clear_glow"] if use_skin else Color(0.98, 0.80, 0.08)
+	ov_col.a = 0.24
+	_draw_line_overlays(_preview_rows, _preview_cols, ov_col, use_skin)
 	_draw_line_overlays(_flash_rows, _flash_cols, Color(1.0, 0.96, 0.72, _flash_alpha))
 	_draw_ghost_preview()
 	if _slam_alpha > 0.01 and _slam_origin.x >= 0:
@@ -148,21 +156,25 @@ func _draw() -> void:
 		draw_rect(sr, Color(0.96, 0.25, 0.37, _slam_alpha * 0.45), true); draw_rect(sr, Color(1.0, 0.45, 0.45, _slam_alpha), false, 4.0)
 
 
-func _draw_line_overlays(rows: Array[int], cols: Array[int], col: Color) -> void:
-	if col.a <= 0.01:
-		return
+func _draw_line_overlays(rows: Array[int], cols: Array[int], col: Color, with_edges: bool = false) -> void:
+	if col.a <= 0.01: return
+	var edge := Color(col.r, col.g, col.b, minf(0.92, col.a * 3.4))
 	for ry in rows:
-		draw_rect(Rect2(_grid_rect.position.x, _grid_rect.position.y + ry * _cell_size, _grid_rect.size.x, _cell_size), col, true)
+		var rr := Rect2(_grid_rect.position.x, _grid_rect.position.y + ry * _cell_size, _grid_rect.size.x, _cell_size)
+		draw_rect(rr, col, true)
+		if with_edges: draw_rect(rr, edge, false, 2.5)
 	for cx in cols:
-		draw_rect(Rect2(_grid_rect.position.x + cx * _cell_size, _grid_rect.position.y, _cell_size, _grid_rect.size.y), col, true)
+		var cr := Rect2(_grid_rect.position.x + cx * _cell_size, _grid_rect.position.y, _cell_size, _grid_rect.size.y)
+		draw_rect(cr, col, true)
+		if with_edges: draw_rect(cr, edge, false, 2.5)
 
 
 func _draw_ghost_preview() -> void:
-	if _preview_piece == null:
-		return
+	if _preview_piece == null: return
 	var origin_px := _grid_rect.position + Vector2(_preview_gx, _preview_gy) * _cell_size
 	if _preview_valid:
-		CellDrawHelper.draw_piece(self, _preview_piece, origin_px, _cell_size, 0.52)
+		if endless_mode and not endless_skin_id.is_empty(): BlockSkinPainter.draw_piece(self, _preview_piece, origin_px, _cell_size, endless_skin_id, 0.56)
+		else: CellDrawHelper.draw_piece(self, _preview_piece, origin_px, _cell_size, 0.52)
 		if _preview_dmg > 0 and ThemeDB.fallback_font != null:
 			var font: Font = ThemeDB.fallback_font
 			var txt: String = _preview_badge if not _preview_badge.is_empty() else "+%d DMG" % _preview_dmg
@@ -180,5 +192,4 @@ func _draw_ghost_preview() -> void:
 
 
 func _recompute_layout_if_needed() -> void:
-	if _grid_rect.size.x <= 0.0:
-		_recompute_layout()
+	if _grid_rect.size.x <= 0.0: _recompute_layout()

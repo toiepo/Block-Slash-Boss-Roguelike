@@ -12,6 +12,8 @@ const DEFAULT_SAVE_PATH: String = DEFAULT_BOSS_SAVE_PATH
 const DEFAULT_ENDLESS_SAVE_PATH: String = "user://block_slash_autosave_endless.json"
 const DEFAULT_SETTINGS_PATH: String = "user://block_slash_settings.json"
 const DEFAULT_STATS_PATH: String = "user://block_slash_stats.json"
+const DEFAULT_ENDLESS_SKIN: String = "chunky_toy"
+const VALID_ENDLESS_SKINS: Array[String] = ["chunky_toy", "cyber_neon", "dark_fantasy"]
 const REQUIRED_KEYS: Array[String] = [
 	"save_version", "floor_index", "board", "boss", "player_hp", "player_shield",
 	"combo_streak", "turn_count", "phase", "root_piece", "relics",
@@ -133,11 +135,13 @@ func record_boss_floor(floor_num: int) -> void:
 
 
 func load_settings() -> Dictionary:
-	var defaults := {"muted": false, "haptics_enabled": true, "tutorial_completed": false}
+	var defaults := {"muted": false, "haptics_enabled": true, "tutorial_completed": false, "endless_skin": DEFAULT_ENDLESS_SKIN}
 	var parsed: Dictionary = _read_json_dict(settings_path)
 	if parsed.is_empty(): return defaults
-	for k in defaults.keys():
+	for k in ["muted", "haptics_enabled", "tutorial_completed"]:
 		if parsed.has(k): defaults[k] = bool(parsed[k])
+	var raw_skin: String = str(parsed.get("endless_skin", DEFAULT_ENDLESS_SKIN))
+	defaults["endless_skin"] = raw_skin if VALID_ENDLESS_SKINS.has(raw_skin) else DEFAULT_ENDLESS_SKIN
 	return defaults
 
 
@@ -153,6 +157,11 @@ func load_haptics_enabled() -> bool: return bool(load_settings()["haptics_enable
 func save_tutorial_completed(completed: bool) -> bool:
 	var s: Dictionary = load_settings(); s["tutorial_completed"] = completed; return save_settings(s)
 func load_tutorial_completed() -> bool: return bool(load_settings()["tutorial_completed"])
+func save_endless_skin(skin_id: String) -> bool:
+	var s: Dictionary = load_settings()
+	s["endless_skin"] = skin_id if VALID_ENDLESS_SKINS.has(skin_id) else DEFAULT_ENDLESS_SKIN
+	return save_settings(s)
+func load_endless_skin() -> String: return str(load_settings()["endless_skin"])
 
 
 func _write_versioned_json(path: String, payload: Dictionary, version: int = SAVE_VERSION) -> bool:

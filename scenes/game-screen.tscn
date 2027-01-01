@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game-screen.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/ui/board-view.gd" id="2_board"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://scripts/ui/intermission-popup.gd" id="14_intm"]
 [ext_resource type="Script" path="res://scripts/ui/ambient-backdrop.gd" id="15_amb"]
 [ext_resource type="Script" path="res://scripts/ui/boss-info-popup.gd" id="16_binfo"]
+[ext_resource type="Script" path="res://scripts/ui/endless-backdrop.gd" id="17_ebg"]
+[ext_resource type="Script" path="res://scripts/ui/settings-popup.gd" id="18_set"]
 
 [node name="GameScreen" type="Control"]
 layout_mode = 3
@@ -45,6 +47,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("15_amb")
+
+[node name="EndlessBackdrop" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("17_ebg")
 
 [node name="MainLayout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -418,6 +432,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("16_binfo")
+
+[node name="SettingsPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18_set")
 
 [node name="ResultPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true

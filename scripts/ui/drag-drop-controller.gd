@@ -10,6 +10,7 @@ const TOUCH_OFFSET_CELLS: float = 1.75
 
 var board_view: BoardView = null
 var relic_manager: RelicManager = null
+var endless_skin_id: String = ""
 
 var _is_dragging: bool = false
 var _is_returning: bool = false
@@ -118,4 +119,5 @@ func _draw() -> void:
 		return
 	var local_origin: Vector2 = _draw_origin_global - global_position
 	var cell_px: float = board_view.get_cell_size() if _is_dragging else board_view.get_cell_size() * 0.85
-	CellDrawHelper.draw_piece(self, _piece, local_origin, cell_px, 0.92)
+	if not endless_skin_id.is_empty(): BlockSkinPainter.draw_piece(self, _piece, local_origin, cell_px, endless_skin_id, 0.94)
+	else: CellDrawHelper.draw_piece(self, _piece, local_origin, cell_px, 0.92)

@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main-menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/app-icon.svg" id="2_icon"]
+[ext_resource type="Script" path="res://scripts/ui/settings-popup.gd" id="3_set"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -188,3 +189,21 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "Rung: BẬT"
+
+[node name="SettingsButton" type="Button" parent="Center/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "⚙  Cài đặt & Giao diện Endless"
+
+[node name="SettingsPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_set")

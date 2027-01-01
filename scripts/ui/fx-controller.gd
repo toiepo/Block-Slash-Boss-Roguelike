@@ -41,6 +41,21 @@ func spawn_new_record_burst(global_pos: Vector2) -> void:
 	_spawn_burst(global_pos, Color(1.0, 0.86, 0.22), 26, 280.0, 0.62, 8.5)
 
 
+func spawn_skin_clear_burst(global_pos: Vector2, skin_id: String, is_all_clear: bool = false) -> void:
+	var sk: Dictionary = EndlessSkinConfig.get_skin(skin_id)
+	var col: Color = Color(1.0, 0.45, 0.22) if is_all_clear else sk["spark_color"]
+	_spawn_burst(global_pos, col, 28 if is_all_clear else 18, 300.0 if is_all_clear else 240.0, 0.56 if is_all_clear else 0.42, 8.5 if is_all_clear else 7.0)
+
+
+func trigger_hit_stop(duration_sec: float = 0.032) -> void:
+	if _is_headless or not is_inside_tree():
+		return
+	Engine.time_scale = 0.08
+	get_tree().create_timer(duration_sec, true, false, true).timeout.connect(func() -> void:
+		Engine.time_scale = 1.0
+	)
+
+
 func spawn_floating_score(from_global: Vector2, to_global: Vector2, pts: int, is_all_clear: bool = false) -> void:
 	if pts <= 0:
 		return

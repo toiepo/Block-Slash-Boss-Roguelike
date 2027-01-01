@@ -21,6 +21,9 @@ var can_drag_whole: bool = false
 var active_constraints: CutConstraints = null
 var discard_mode: bool = false
 var palette: Dictionary = ThemePalette.get_palette(0)
+var endless_skin_id: String = ""
+var _split_pop: float = 1.0
+var _last_slash_global: Array[Vector2] = []
 
 var _slash_input := SlashInputController.new()
 var _can_promote_whole: bool = false
@@ -50,6 +53,16 @@ func set_can_drag_whole(active: bool) -> void: can_drag_whole = active; queue_re
 func set_constraints(constraints: CutConstraints) -> void: active_constraints = constraints; queue_redraw()
 func set_discard_mode(active: bool) -> void: discard_mode = active; queue_redraw()
 func apply_palette(pal: Dictionary) -> void: palette = pal; queue_redraw()
+func set_endless_skin(skin_id: String) -> void:
+	endless_skin_id = skin_id
+	if not skin_id.is_empty():
+		var sk: Dictionary = EndlessSkinConfig.get_skin(skin_id)
+		palette = {
+			"cut_bg": sk["cut_bg"], "cut_border": sk["cut_border"], "cut_slot_bg": sk["cut_slot_bg"],
+			"cut_hint_color": sk["cut_hint_color"], "seam_border_dot": sk["seam_border_dot"], "seam_inner_dot": sk["seam_inner_dot"],
+		}
+	queue_redraw()
+func get_last_slash_global() -> Array[Vector2]: return _last_slash_global
 
 func get_whole_origin_global() -> Vector2:
 	_compute_layout(); return global_position + _whole_origin
@@ -77,8 +90,11 @@ func _handle_slash_input(event: InputEvent) -> void:
 		elif _slash_input.active:
 			var res: Dictionary = _slash_input.end_drag()
 			if bool(res.get("valid", false)):
+				var p_list: Array[Vector2i] = _slash_input.get_path()
+				if p_list.size() >= 2:
+					_last_slash_global = [global_position + _whole_origin + Vector2(p_list[0]) * _whole_cell_px, global_position + _whole_origin + Vector2(p_list[p_list.size() - 1]) * _whole_cell_px]
 				piece_a = res["piece_a"]; piece_b = res["piece_b"]; placed_a = false; placed_b = false
-				mode = Mode.SPLIT; _compute_layout()
+				mode = Mode.SPLIT; _compute_layout(); _animate_split_pop()
 				cut_completed.emit(piece_a, piece_b, res["slash_context"])
 			elif int(res.get("components", 0)) >= 3:
 				_flash_invalid()
@@ -107,6 +123,13 @@ func _handle_split_pick(event: InputEvent) -> void:
 		discard_mode = false; queue_redraw(); piece_discard_requested.emit(picked_slot); return
 	hidden_slot = picked_slot; queue_redraw()
 	piece_drag_started.emit(picked_slot, piece_a if picked_slot == 1 else piece_b, global_position + pos, global_position + (_slot_a_origin if picked_slot == 1 else _slot_b_origin))
+
+
+func _animate_split_pop() -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		_split_pop = 1.0; return
+	_split_pop = 0.0
+	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_method(func(v: float) -> void: _split_pop = v; queue_redraw(), 0.0, 1.0, 0.18)
 
 
 func _flash_invalid() -> void:

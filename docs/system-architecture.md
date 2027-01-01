@@ -145,6 +145,16 @@ Block_Slash_Boss_Roguelike/
   * `tower-flow-helper.gd` — 4 dạng Trạm Ngã Ba (`rest`, `forge`, `black_market`, `shrine`), thưởng kép `BOUNTY` (2 lượt Draft), thưởng đạo cụ `BLITZ`.
 * **UI:** 2 slot đạo cụ góc trên trái Thớt cắt (`ConsumableSlot0/1`), viền vàng Di Vật Boss (`relic-bar-view.gd`, `relic-draft-popup.gd`), modal 4 Trạm Ngã Ba (`intermission-popup.gd`), `ResultPopup` T10 **CHINH PHỤC THÁP 10 TẦNG!**, Menu hiển thị `Tầng X/10 • Vùng đất • Tên Boss`.
 
+### Nâng cấp v0.5a (Endless Visual Overhaul & 3-Style Skin Selector)
+* **Cách ly phạm vi:** Chỉ áp dụng cho chế độ **Endless** và **SettingsPopup**; chế độ **Boss Challenge** giữ nguyên 100% hệ 6 Vùng đất để nâng cấp riêng ở `v0.5b`.
+* **Lưu cài đặt:** `save-manager.gd` thêm `endless_skin` (`"chunky_toy"` mặc định, `"cyber_neon"`, `"dark_fantasy"`) với fallback an toàn cho `settings.json` cũ/lỗi.
+* **Module mới (`scripts/ui/`):**
+  * `endless-skin-config.gd` — cấu hình màu sắc, `block_colors`, `StyleBoxFlat` (HUD/Button/Undo) cho cả 3 skin.
+  * `block-skin-painter.gd` — vẽ 3 chất liệu gạch (`chunky_toy` 3D bo tròn bóng, `cyber_neon` kính tối viền sáng 2 lớp, `dark_fantasy` đá quý vát 4 cạnh + rune), khung bàn cờ 8x8 và khay cắt riêng cho từng skin.
+  * `endless-backdrop.gd` — nền gradient động nhẹ theo skin (`bubbles`, `circuit`, `slate`), tự tắt trong `--headless`.
+  * `settings-popup.gd` — modal Cài đặt bật/tắt SFX/Haptics + 3 thẻ chọn skin có khung mini-preview 2×2 vẽ trực tiếp bằng `BlockSkinPainter`, hỗ trợ **Live Hot-Swap** ngay giữa ván Endless mà không mất trạng thái.
+* **Slash & Board Juice:** `shaders/slash-glow.gdshader` (`render_mode blend_add`, vệt sáng thuôn nhọn), vệt rãnh 3 lớp, hit-stop `32 ms` + spring split pop (`cutting-board-view.gd`), bounce `1.08 → 1.0` khi đặt mảnh (`board-view.gd`), viền sáng hàng/cột sắp nổ và hạt vỡ đúng màu skin (`fx-controller.gd`).
+
 | Tầng | File tiêu biểu | Dòng | Vai trò |
 |---|---|---:|---|
 | Core | `board-state.gd` | 195 | Bàn cờ 8x8 (`board: int` + `cells: Array[CellData]`) |

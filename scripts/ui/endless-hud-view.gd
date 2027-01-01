@@ -6,6 +6,7 @@ extends PanelContainer
 signal menu_requested()
 signal mute_toggled(muted: bool)
 signal restart_requested()
+signal settings_requested()
 
 var best_label: Label = null
 var turn_label: Label = null
@@ -16,6 +17,8 @@ var status_label: Label = null
 var menu_button: Button = null
 var mute_button: Button = null
 var restart_button: Button = null
+var settings_button: Button = null
+var _caption_label: Label = null
 
 var _displayed_score: float = 0.0
 var _score_tween: Tween = null
@@ -64,23 +67,25 @@ func _build_if_needed() -> void:
 	mid_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_row.add_child(mid_col)
 	var cap := _make_label("ĐIỂM", 15, Color(0.68, 0.80, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_caption_label = cap
 	score_label = _make_label("0", 48, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	mid_col.add_child(cap); mid_col.add_child(score_label)
 
 	# Right column: icons + COMBO
 	var right_col := VBoxContainer.new()
-	right_col.custom_minimum_size = Vector2(165, 0)
+	right_col.custom_minimum_size = Vector2(172, 0)
 	right_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	right_col.add_theme_constant_override("separation", 6)
 	top_row.add_child(right_col)
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 6)
-	menu_button = _make_icon_btn("☰"); mute_button = _make_icon_btn("🔊"); restart_button = _make_icon_btn("↻")
+	btn_row.add_theme_constant_override("separation", 5)
+	settings_button = _make_icon_btn("⚙"); menu_button = _make_icon_btn("☰"); mute_button = _make_icon_btn("🔊"); restart_button = _make_icon_btn("↻")
+	settings_button.pressed.connect(func() -> void: settings_requested.emit())
 	menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	mute_button.pressed.connect(_on_mute_pressed)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
-	btn_row.add_child(menu_button); btn_row.add_child(mute_button); btn_row.add_child(restart_button)
+	btn_row.add_child(settings_button); btn_row.add_child(menu_button); btn_row.add_child(mute_button); btn_row.add_child(restart_button)
 	combo_label = _make_label("COMBO -", 21, Color(0.25, 0.92, 0.84), HORIZONTAL_ALIGNMENT_RIGHT)
 	right_col.add_child(btn_row); right_col.add_child(combo_label)
 
@@ -93,9 +98,26 @@ func apply_palette(palette: Dictionary) -> void:
 	add_theme_stylebox_override("panel", ThemePalette.make_panel_style(palette["panel_bg"], palette["panel_border"], 12, 2))
 
 
+func apply_skin(skin_id: String) -> void:
+	_build_if_needed()
+	var sk: Dictionary = EndlessSkinConfig.get_skin(skin_id)
+	add_theme_stylebox_override("panel", EndlessSkinConfig.make_hud_style(skin_id))
+	score_label.add_theme_color_override("font_color", sk["hud_score_color"])
+	score_label.add_theme_color_override("font_outline_color", sk["hud_score_outline"])
+	best_label.add_theme_color_override("font_color", sk["best_color"])
+	combo_label.add_theme_color_override("font_color", sk["combo_color"])
+	if _caption_label != null: _caption_label.add_theme_color_override("font_color", sk["best_color"])
+	status_label.add_theme_color_override("font_color", sk["cut_hint_color"])
+	var b_style: StyleBoxFlat = EndlessSkinConfig.make_btn_style(skin_id)
+	for b in [settings_button, menu_button, mute_button, restart_button]:
+		if b != null:
+			b.add_theme_stylebox_override("normal", b_style)
+			b.add_theme_color_override("font_color", sk["hud_btn_text"])
+
+
 func update_state(ec: EndlessController) -> void:
 	_build_if_needed()
-	best_label.text = "BEST  %s" % EndlessScoreCalculator.format_score(ec.best_score)
+	best_label.text = "👑 BEST %s" % EndlessScoreCalculator.format_score(ec.best_score)
 	turn_label.text = "Lượt %d" % ec.turn_count
 	combo_label.text = "COMBO x%d" % ec.combo_streak if ec.combo_streak > 0 else "COMBO -"
 	combo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24) if ec.combo_streak >= 3 else Color(0.25, 0.92, 0.84))
