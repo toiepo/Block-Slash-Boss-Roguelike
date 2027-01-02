@@ -2,7 +2,7 @@
   "biomes": [
     {
       "id": "stone_cavern",
-      "name": "Hầm Đá",
+      "name": "Stone Cavern",
       "terrain_type": "cracked_stone",
       "pattern": "bricks",
       "formations": ["four_corners", "mid_wall"],
@@ -29,7 +29,7 @@
     },
     {
       "id": "frost_cavern",
-      "name": "Hầm Băng",
+      "name": "Frost Cavern",
       "terrain_type": "frost_tile",
       "pattern": "hexagons",
       "formations": ["river_banks", "ice_diagonal"],
@@ -56,7 +56,7 @@
     },
     {
       "id": "iron_forge",
-      "name": "Lò Rèn Sắt",
+      "name": "Iron Forge",
       "terrain_type": "forge_tile",
       "pattern": "grate",
       "formations": ["steel_ring", "iron_cross"],
@@ -83,7 +83,7 @@
     },
     {
       "id": "venom_marsh",
-      "name": "Đầm Lầy Độc",
+      "name": "Venom Marsh",
       "terrain_type": "spore_tile",
       "pattern": "spores",
       "formations": ["scattered", "spiral"],
@@ -110,7 +110,7 @@
     },
     {
       "id": "sunken_ruins",
-      "name": "Phế Tích Cát",
+      "name": "Sunken Ruins",
       "terrain_type": "quicksand",
       "pattern": "triangles",
       "formations": ["pyramid", "steps"],
@@ -137,7 +137,7 @@
     },
     {
       "id": "void_citadel",
-      "name": "Điện Hư Không",
+      "name": "Void Citadel",
       "terrain_type": "void_portal",
       "pattern": "lattice",
       "formations": ["hollow_center", "twin_islands"],
@@ -164,7 +164,7 @@
     },
     {
       "id": "obsidian_spire",
-      "name": "Đỉnh Hắc Diện",
+      "name": "Obsidian Spire",
       "terrain_type": "none",
       "pattern": "aura",
       "formations": ["hollow_center", "four_corners"],

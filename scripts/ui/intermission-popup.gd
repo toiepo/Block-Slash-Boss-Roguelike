@@ -53,14 +53,14 @@ func _build_ui() -> void:
 	_next_boss_label.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
 	vbox.add_child(_next_boss_label)
 
-	vbox.add_child(_make_section_label("CỬA A — CHIẾN LỢI PHẨM"))
-	_loot_btn = _make_btn("🎁  Chọn 1 trong 3 Cổ vật / Nâng cấp Lv.2–3", Color(0.20, 0.16, 0.06), Color(0.96, 0.76, 0.22), func() -> void: _emit_choice("loot"))
+	vbox.add_child(_make_section_label("DOOR A — LOOT"))
+	_loot_btn = _make_btn("🎁  Draft 1 of 3 Relics / Upgrade Lv.2–3", Color(0.20, 0.16, 0.06), Color(0.96, 0.76, 0.22), func() -> void: _emit_choice("loot"))
 	vbox.add_child(_loot_btn)
 
-	_station_header = _make_section_label("CỬA B — TRẠM NGÃ BA")
+	_station_header = _make_section_label("DOOR B — CROSSROADS")
 	vbox.add_child(_station_header)
-	_b_btn1 = _make_btn("⛺  Nghỉ ngơi: Hồi +25 HP", Color(0.07, 0.18, 0.12), Color(0.22, 0.82, 0.48), func() -> void: _emit_choice(_choice_1))
-	_b_btn2 = _make_btn("❤  Tôi Luyện: +15 Max HP & hồi +15 HP", Color(0.14, 0.10, 0.20), Color(0.68, 0.48, 0.96), func() -> void: _emit_choice(_choice_2))
+	_b_btn1 = _make_btn("⛺  Rest Site: Heal +25 HP", Color(0.07, 0.18, 0.12), Color(0.22, 0.82, 0.48), func() -> void: _emit_choice(_choice_1))
+	_b_btn2 = _make_btn("❤  Temper: +15 Max HP & Heal +15 HP", Color(0.14, 0.10, 0.20), Color(0.68, 0.48, 0.96), func() -> void: _emit_choice(_choice_2))
 	vbox.add_child(_b_btn1); vbox.add_child(_b_btn2)
 	_buttons = [_loot_btn, _b_btn1, _b_btn2]
 
@@ -77,41 +77,41 @@ func show_intermission(
 	if _loot_btn == null: _build_ui()
 	_show_token += 1; var token: int = _show_token
 	visible = true; _locked = true
-	_title_label.text = "VƯỢT TẦNG %d! TRẠM NGÃ BA" % floor_cleared
+	_title_label.text = "FLOOR %d CLEARED! CROSSROADS" % floor_cleared
 	if not next_preview.is_empty():
 		var aff: Array = next_preview.get("affix_names", [])
 		var b_name: String = str(next_preview.get("biome_name", ""))
 		var prefix: String = ("%s • " % b_name) if not b_name.is_empty() else ""
 		var aff_txt: String = ("  [%s]" % ", ".join(aff)) if not aff.is_empty() else ""
-		_next_boss_label.text = "Tầng tiếp theo (%d): %s%s — %s%s" % [int(next_preview["floor_num"]), prefix, str(next_preview["boss_name"]), str(next_preview["desc"]), aff_txt]
-	_loot_btn.text = "💰  KHO BÁU x2: Chọn 2 lượt Cổ vật!" if bounty_done else "🎁  Chọn 1 trong 3 Cổ vật / Nâng cấp Lv.2–3"
+		_next_boss_label.text = "Next Floor (%d): %s%s — %s%s" % [int(next_preview["floor_num"]), prefix, str(next_preview["boss_name"]), str(next_preview["desc"]), aff_txt]
+	_loot_btn.text = "💰  BOUNTY x2: Draft 2 Relics!" if bounty_done else "🎁  Draft 1 of 3 Relics / Upgrade Lv.2–3"
 
 	var b2_allowed := true
 	match station_type:
 		"forge":
-			_station_header.text = "CỬA B — LÒ RÈN"
+			_station_header.text = "DOOR B — FORGE"
 			_choice_1 = "forge"; _choice_2 = "rest"
 			match forge_option:
-				"forge_shield": _b_btn1.text = "🔨  Rèn Giáp: Mọi ô SHIELD +4 giáp vĩnh viễn"
-				"forge_item": _b_btn1.text = "🎁  Chế Tạo: Nhận 1 Đạo cụ Bản địa"
-				_: _b_btn1.text = "🔨  Rèn Vũ Khí: Mọi ô SWORD +8 DMG vĩnh viễn"
-			_b_btn2.text = "⛺  Nghỉ ngơi: Hồi ngay +25 HP"; _b_btn2.visible = true
+				"forge_shield": _b_btn1.text = "🔨  Forge Armor: All SHIELD +4 permanently"
+				"forge_item": _b_btn1.text = "🎁  Craft: Gain 1 Biome Item"
+				_: _b_btn1.text = "🔨  Forge Blade: All SWORD +8 DMG permanently"
+			_b_btn2.text = "⛺  Rest Site: Heal +25 HP"; _b_btn2.visible = true
 		"black_market":
-			_station_header.text = "CỬA B — CHỢ ĐEN"
+			_station_header.text = "DOOR B — BLACK MARKET"
 			_choice_1 = "black_market"; _choice_2 = "rest"
-			_b_btn1.text = "💀  Đổi -15 HP → 1 Cổ vật + 1 Đạo cụ"
+			_b_btn1.text = "💀  Pay 15 HP → Random Relic + Biome Item"
 			b2_allowed = player_hp > 20
-			_b_btn2.text = "⛺  Bỏ qua & Nghỉ ngơi: Hồi +25 HP"; _b_btn2.visible = true
+			_b_btn2.text = "⛺  Skip & Rest: Heal +25 HP"; _b_btn2.visible = true
 		"shrine":
-			_station_header.text = "CỬA B — ĐỀN HIẾN TẾ"
+			_station_header.text = "DOOR B — SACRIFICE SHRINE"
 			_choice_1 = "shrine"; _choice_2 = "temper"
-			_b_btn1.text = "⛩  Nâng cấp ngay +1 Lv cho 1 Cổ vật"
-			_b_btn2.text = "❤  Tôi Luyện: +15 Max HP & hồi +15 HP"; _b_btn2.visible = true
+			_b_btn1.text = "⛩  Upgrade 1 Relic +1 Lv"
+			_b_btn2.text = "❤  Temper: +15 Max HP & Heal +15 HP"; _b_btn2.visible = true
 		_:
-			_station_header.text = "CỬA B — TRẠM NGHỈ"
+			_station_header.text = "DOOR B — REST SITE"
 			_choice_1 = "rest"; _choice_2 = "temper"
-			_b_btn1.text = "⛺  Nghỉ ngơi: Hồi ngay +25 HP"
-			_b_btn2.text = "❤  Tôi Luyện: +15 Max HP & hồi +15 HP"; _b_btn2.visible = true
+			_b_btn1.text = "⛺  Rest Site: Heal +25 HP"
+			_b_btn2.text = "❤  Temper: +15 Max HP & Heal +15 HP"; _b_btn2.visible = true
 
 	for b in _buttons: b.disabled = true; b.modulate.a = 0.45
 	if is_inside_tree():

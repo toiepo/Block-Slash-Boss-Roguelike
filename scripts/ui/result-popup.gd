@@ -22,7 +22,7 @@ func _ready() -> void:
 	_overdrive_button = Button.new()
 	_overdrive_button.custom_minimum_size = Vector2(0, 64)
 	_overdrive_button.add_theme_font_size_override("font_size", 22)
-	_overdrive_button.text = "Vượt Giới Hạn — Leo Tầng 11+"
+	_overdrive_button.text = "Overdrive — Floor 11+"
 	_overdrive_button.visible = false
 	ThemePalette.apply_button_theme(_overdrive_button, Color(0.96, 0.72, 0.18), Color(1.0, 0.88, 0.45), Color(0.08, 0.06, 0.04), 10, 2)
 	_overdrive_button.pressed.connect(func() -> void:
@@ -38,7 +38,7 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 	visible = true
 
 	var can_od: bool = victory and bool(stats.get("can_overdrive", false))
-	title_label.text = "CHINH PHỤC THÁP 10 TẦNG!" if can_od else ("RUN VICTORY!" if victory else "DEFEAT")
+	title_label.text = "TOWER CONQUERED!" if can_od else ("VICTORY!" if victory else "DEFEAT")
 	title_label.add_theme_color_override(
 		"font_color",
 		Color(0.25, 0.92, 0.72) if victory else Color(0.98, 0.32, 0.38)
@@ -50,8 +50,8 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 			var info: Dictionary = RelicDatabase.get_relic(str(rid))
 			if not info.is_empty():
 				relic_names.append("%s %s" % [str(info["icon"]), str(info["name"])])
-	var relics_line: String = "Cổ vật: " + (", ".join(relic_names) if not relic_names.is_empty() else "Không")
-	stats_label.text = "Tầng: %d/%d\nSố lượt: %d\nTổng sát thương: %d\nCombo cao nhất: x%d\n%s" % [
+	var relics_line: String = "Relics: " + (", ".join(relic_names) if not relic_names.is_empty() else "None")
+	stats_label.text = "Floor: %d/%d\nTurns: %d\nTotal DMG: %d\nMax Combo: x%d\n%s" % [
 		int(stats.get("floors_cleared", 0)),
 		int(stats.get("total_floors", BossDatabase.FLOOR_COUNT)),
 		int(stats.get("turns", 1)),
@@ -60,7 +60,7 @@ func show_result(victory: bool, stats: Dictionary, cooldown_sec: float = DEFAULT
 		relics_line,
 	]
 	if _overdrive_button != null: _overdrive_button.visible = can_od
-	play_again_button.text = "Hoàn tất & Lưu chiến tích" if can_od else "Chơi lại"
+	play_again_button.text = "Finish & Save Record" if can_od else "Play Again"
 	_arm_cooldown(token, cooldown_sec)
 
 
@@ -71,8 +71,8 @@ func show_endless_result(stats: Dictionary, cooldown_sec: float = DEFAULT_COOLDO
 	var is_new: bool = bool(stats.get("is_new_record", false))
 	title_label.text = "GAME OVER"
 	title_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.26) if is_new else Color(0.98, 0.36, 0.40))
-	var rec_tag: String = "  ★ KỶ LỤC MỚI!" if is_new else ""
-	stats_label.text = "Điểm: %s\nKỷ lục: %s%s\nSố lượt: %d\nCombo cao nhất: x%d\nAll Clear: %d" % [
+	var rec_tag: String = "  ★ NEW HIGH SCORE!" if is_new else ""
+	stats_label.text = "Score: %s\nBest: %s%s\nTurns: %d\nMax Combo: x%d\nAll Clears: %d" % [
 		EndlessScoreCalculator.format_score(int(stats.get("score", 0))),
 		EndlessScoreCalculator.format_score(int(stats.get("best_score", 0))),
 		rec_tag,
@@ -81,7 +81,7 @@ func show_endless_result(stats: Dictionary, cooldown_sec: float = DEFAULT_COOLDO
 		int(stats.get("all_clears", 0)),
 	]
 	if _overdrive_button != null: _overdrive_button.visible = false
-	play_again_button.text = "Chơi lại"
+	play_again_button.text = "Play Again"
 	_arm_cooldown(token, cooldown_sec)
 
 

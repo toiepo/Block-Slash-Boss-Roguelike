@@ -43,13 +43,27 @@ func play_slash_snap() -> void:
 	_push_tone(620.0, 260.0, 0.09, 0.28, true)
 
 
-func play_place_piece() -> void:
-	_push_tone(210.0, 120.0, 0.07, 0.24, false)
+func play_place_piece(is_second_or_uncut: bool = false) -> void:
+	var p: float = 1.08 if is_second_or_uncut else 1.0
+	_push_tone(185.0 * p, 92.0 * p, 0.075, 0.28, false)
+
+
+static func compute_endless_clear_pitch(combo_streak: int) -> float:
+	return minf(1.65, 1.0 + 0.06 * float(maxi(0, combo_streak - 1)))
 
 
 func play_line_clear(combo_streak: int) -> void:
 	var pitch_scale: float = minf(1.0 + float(maxi(0, combo_streak - 1)) * 0.12, 2.0)
 	_push_tone(440.0 * pitch_scale, 760.0 * pitch_scale, 0.18, 0.26, false)
+
+
+func play_endless_line_clear(combo_streak: int) -> void:
+	var pitch_scale: float = compute_endless_clear_pitch(combo_streak)
+	_push_tone(460.0 * pitch_scale, 820.0 * pitch_scale, 0.19, 0.28, false)
+
+
+func play_combo_reset() -> void:
+	_push_tone(220.0, 130.0, 0.18, 0.18, false)
 
 
 func play_boss_hit() -> void:
@@ -58,6 +72,11 @@ func play_boss_hit() -> void:
 
 func play_bomb_blast() -> void:
 	_push_tone(185.0, 48.0, 0.28, 0.40, true)
+
+
+func play_bomb_explosion(chain_index: int = 0) -> void:
+	var pitch: float = minf(1.45, 1.0 + 0.08 * float(maxi(0, chain_index)))
+	_push_tone(175.0 * pitch, 42.0 * pitch, 0.30, 0.42, true)
 
 
 func play_freeze_chime() -> void:

@@ -79,13 +79,13 @@ func is_path_allowed(cut_path: Array[Vector2i], w: int, h: int) -> bool:
 func get_lock_label() -> String:
 	var tags: Array[String] = []
 	if locked_axis == AxisLock.VERTICAL:
-		tags.append("KHÓA CẮT DỌC")
+		tags.append("VERTICAL LOCK")
 	elif locked_axis == AxisLock.HORIZONTAL:
-		tags.append("KHÓA CẮT NGANG")
+		tags.append("HORIZONTAL LOCK")
 	if forbid_straight:
-		tags.append("CẤM CẮT THẲNG (Chỉ L / nguyên)")
+		tags.append("NO STRAIGHT CUTS")
 	if forbid_uncut:
-		tags.append("CẤM NGUYÊN KHỐI")
+		tags.append("NO FULL DROP")
 	return " • ".join(tags)
 
 

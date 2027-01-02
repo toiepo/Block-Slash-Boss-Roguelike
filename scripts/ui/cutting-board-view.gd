@@ -24,6 +24,9 @@ var palette: Dictionary = ThemePalette.get_palette(0)
 var endless_skin_id: String = ""
 var _split_pop: float = 1.0
 var _last_slash_global: Array[Vector2] = []
+var _last_slash_local: Array[Vector2] = []
+var _last_cut_normal := Vector2.RIGHT
+var _slash_flash_alpha: float = 0.0
 var _valid_paths: Array = []
 var _contour_dots: Array[Vector2i] = []
 var _cuttable_seams: Array = []
@@ -31,7 +34,8 @@ var _dots_fade: float = 0.0
 var _dots_tween: Tween = null
 
 var _slash_input := SlashInputController.new()
-var _can_promote_whole: bool = false
+var _slash_last_pos := Vector2.ZERO
+var _slash_travel_px: float = 0.0
 var _whole_origin := Vector2.ZERO
 var _whole_cell_px: float = 52.0
 var _slot_a_rect := Rect2()
@@ -99,31 +103,34 @@ func _handle_slash_input(event: InputEvent) -> void:
 	if root_piece == null or hidden_slot == 0: return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_compute_layout(); _can_promote_whole = false
-			var in_cell: bool = SlashInputController.is_point_in_piece(event.position, root_piece, _whole_origin, _whole_cell_px)
-			var border_d: float = SlashInputController.dist_to_border_vertex(event.position, root_piece, _whole_origin, _whole_cell_px)
-			if can_drag_whole and in_cell and border_d > _whole_cell_px * 0.30:
-				_start_whole_drag(event.position); accept_event(); return
+			_compute_layout(); _slash_travel_px = 0.0
+			if SlashInputController.is_point_in_piece(event.position, root_piece, _whole_origin, _whole_cell_px):
+				if can_drag_whole: _start_whole_drag(event.position)
+				accept_event(); return
 			if _slash_input.begin_drag(event.position, root_piece, _whole_origin, _whole_cell_px, active_constraints):
-				_can_promote_whole = can_drag_whole and in_cell
+				_slash_last_pos = event.position; _slash_travel_px = 0.0
 				if not endless_skin_id.is_empty(): _fade_dots(1.0, 0.10)
 				accept_event(); queue_redraw()
 		elif _slash_input.active:
 			var res: Dictionary = _slash_input.end_drag()
-			if bool(res.get("valid", false)):
+			var min_travel: float = _whole_cell_px * 0.75
+			if bool(res.get("valid", false)) and _slash_travel_px >= min_travel:
 				var p_list: Array[Vector2i] = _slash_input.get_path()
 				if p_list.size() >= 2:
-					_last_slash_global = [global_position + _whole_origin + Vector2(p_list[0]) * _whole_cell_px, global_position + _whole_origin + Vector2(p_list[p_list.size() - 1]) * _whole_cell_px]
+					var la := _whole_origin + Vector2(p_list[0]) * _whole_cell_px
+					var lb := _whole_origin + Vector2(p_list[p_list.size() - 1]) * _whole_cell_px
+					_last_slash_local = [la, lb]; _last_slash_global = [global_position + la, global_position + lb]
+					var dir: Vector2 = (lb - la).normalized()
+					_last_cut_normal = Vector2(-dir.y, dir.x) if dir.length_squared() > 0.01 else Vector2.RIGHT
 				piece_a = res["piece_a"]; piece_b = res["piece_b"]; placed_a = false; placed_b = false
-				mode = Mode.SPLIT; _compute_layout(); _animate_split_pop()
+				mode = Mode.SPLIT; _compute_layout(); _animate_split_pop(); _flash_slash_cut()
 				cut_completed.emit(piece_a, piece_b, res["slash_context"])
-			elif int(res.get("components", 0)) >= 3:
+			elif int(res.get("components", 0)) >= 3 and _slash_travel_px >= min_travel:
 				_flash_invalid()
 			if not endless_skin_id.is_empty(): _fade_dots(0.0, 0.12)
-			_slash_input.reset(); _can_promote_whole = false; accept_event(); queue_redraw()
+			_slash_input.reset(); _slash_travel_px = 0.0; accept_event(); queue_redraw()
 	elif event is InputEventMouseMotion and _slash_input.active:
-		if _can_promote_whole and not _slash_input.is_current_valid() and event.position.y < _whole_origin.y - _whole_cell_px * 0.35:
-			_slash_input.reset(); _can_promote_whole = false; _start_whole_drag(event.position); accept_event(); return
+		_slash_travel_px += event.position.distance_to(_slash_last_pos); _slash_last_pos = event.position
 		if _slash_input.update_drag(event.position, _whole_origin, _whole_cell_px): queue_redraw()
 		accept_event()
 
@@ -152,6 +159,12 @@ func _animate_split_pop() -> void:
 		_split_pop = 1.0; _dots_fade = 0.0; return
 	_split_pop = 0.0
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_method(func(v: float) -> void: _split_pop = v; queue_redraw(), 0.0, 1.0, 0.18)
+
+
+func _flash_slash_cut() -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree(): _slash_flash_alpha = 0.0; return
+	_slash_flash_alpha = 0.95
+	create_tween().tween_method(func(v: float) -> void: _slash_flash_alpha = v; queue_redraw(), 0.95, 0.0, 0.16)
 
 
 func _flash_invalid() -> void:

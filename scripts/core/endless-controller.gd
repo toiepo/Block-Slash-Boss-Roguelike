@@ -5,6 +5,7 @@ extends RefCounted
 
 signal state_changed()
 signal points_scored(pts: int, breakdown: Dictionary, rows: Array[int], cols: Array[int])
+signal combo_reset(previous_combo: int)
 signal new_record_reached(new_best: int)
 signal garbage_pressure_dropped(cells: Array[Vector2i])
 signal game_over_triggered(reason: String, stats: Dictionary)
@@ -113,6 +114,12 @@ func place_piece(slot_id: int, gx: int, gy: int) -> bool:
 			all_clear_count += 1
 		var bd: Dictionary = EndlessScoreCalculator.calculate_clear(res["cleared_cells"], cc, combo_streak, ctx, is_all_clear)
 		bd["bomb_origins"] = res["bomb_origins"]
+		bd["clear_mask"] = int(res["clear_mask"])
+		bd["cleared_cells"] = res["cleared_cells"]
+		bd["was_uncut"] = bool(ctx.get("was_uncut", false))
+		bd["equal_sizes"] = bool(ctx.get("equal_sizes", false))
+		bd["combo_streak"] = combo_streak
+		bd["clear_count"] = cc
 		var clr_pts: int = int(bd["total_clear_points"])
 		_add_score(clr_pts)
 		points_scored.emit(place_pts + clr_pts, bd, res["rows"], res["cols"])
@@ -138,61 +145,32 @@ func place_piece(slot_id: int, gx: int, gy: int) -> bool:
 
 
 func get_stats() -> Dictionary:
-	return {
-		"score": score,
-		"best_score": maxi(best_score, score),
-		"is_new_record": score > initial_best_score and score > 0,
-		"turns": turn_count,
-		"max_combo": max_combo,
-		"all_clears": all_clear_count,
-	}
-
-
-func serialize() -> Dictionary:
-	return EndlessSerializer.serialize_run(self)
-
-
+	return {"score": score, "best_score": maxi(best_score, score), "is_new_record": score > initial_best_score and score > 0, "turns": turn_count, "max_combo": max_combo, "all_clears": all_clear_count}
+func serialize() -> Dictionary: return EndlessSerializer.serialize_run(self)
 func _add_score(delta: int) -> void:
-	if delta <= 0:
-		return
+	if delta <= 0: return
 	score += delta
 	if score > best_score:
 		best_score = score
-		if not new_record_announced and score > initial_best_score:
-			new_record_announced = true
-			new_record_reached.emit(best_score)
-
-
+		if not new_record_announced and score > initial_best_score: new_record_announced = true; new_record_reached.emit(best_score)
 func _advance_after_turn() -> void:
 	if not turn_had_clear:
-		combo_streak = 0
-		turns_without_clear += 1
+		var prev_combo: int = combo_streak; combo_streak = 0; turns_without_clear += 1
+		if prev_combo > 0: combo_reset.emit(prev_combo)
 	if turn_count >= PRESSURE_START_TURN and turns_without_clear >= PRESSURE_MISS_THRESHOLD:
 		var dropped: Array[Vector2i] = board_state.spawn_garbage(rng, 1)
-		turns_without_clear = 0
-		garbage_pressure_dropped.emit(dropped)
-	turn_count += 1
-	begin_turn()
-
-
+		turns_without_clear = 0; garbage_pressure_dropped.emit(dropped)
+	turn_count += 1; begin_turn()
 func _end_game_over(reason: String) -> void:
 	phase = Phase.GAME_OVER
 	var rec: Dictionary = save_manager.record_endless_result(score, max_combo)
-	best_score = int(rec["best_score"])
-	save_manager.clear_endless_save()
+	best_score = int(rec["best_score"]); save_manager.clear_endless_save()
 	var stats: Dictionary = get_stats()
-	stats["is_new_record"] = bool(rec["is_new_record"])
-	stats["best_score"] = best_score
-	state_changed.emit()
-	game_over_triggered.emit(reason, stats)
-
-
+	stats["is_new_record"] = bool(rec["is_new_record"]); stats["best_score"] = best_score
+	state_changed.emit(); game_over_triggered.emit(reason, stats)
 func _resolve_slot_piece(slot_id: int) -> BlockPiece:
 	if slot_id == 0 and phase == Phase.READY: return root_piece
 	if slot_id == 1 and phase in [Phase.SLASHED, Phase.PIECE_1_PLACED] and not placed_a: return piece_a
 	if slot_id == 2 and phase in [Phase.SLASHED, Phase.PIECE_1_PLACED] and not placed_b: return piece_b
 	return null
-
-
-func _save() -> void:
-	save_manager.save_endless_state(serialize())
+func _save() -> void: save_manager.save_endless_state(serialize())

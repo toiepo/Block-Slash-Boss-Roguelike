@@ -112,17 +112,17 @@ func tick_turn(board_state: BoardState = null, rng: RandomNumberGenerator = null
 func get_intent_text(board_state: BoardState = null) -> String:
 	var dmg_txt: String = "???" if BossMechanicsHelper.should_hide_intent_dmg(self) else str(BossMechanicsHelper.get_effective_attack_dmg(self, board_state))
 	if boss_id == "frost_warden" or copied_mechanic == "lock_axis" or (boss_id == "obsidian_overlord" and boss_phase >= 2):
-		return "Đập %s DMG + Khóa cắt %s trong %d lượt" % [dmg_txt, "dọc" if next_lock_axis == CutConstraints.AxisLock.VERTICAL else "ngang", turns_left]
+		return "ATK %s DMG + Lock %s in %d" % [dmg_txt, "VERT" if next_lock_axis == CutConstraints.AxisLock.VERTICAL else "HORIZ", turns_left]
 	if boss_id == "void_weaver" or copied_mechanic == "forbid_straight":
-		return "Đập %s DMG%s trong %d lượt" % [dmg_txt, " + Cấm cắt thẳng" if next_forbid_straight else "", turns_left]
+		return "ATK %s DMG%s in %d" % [dmg_txt, " + Ban Straight" if next_forbid_straight else "", turns_left]
 	if boss_id == "crystal_golem" or (boss_id == "abyssal_architect" and boss_phase == 1):
-		return ("Đập %s DMG + Nạp Giáp (%d) trong %d lượt" % [dmg_txt, BossMechanicsHelper.get_recharge_shield(self), turns_left]) if next_recharge_shield else ("Đập %s DMG trong %d lượt" % [dmg_txt, turns_left])
+		return ("ATK %s DMG + Shield (%d) in %d" % [dmg_txt, BossMechanicsHelper.get_recharge_shield(self), turns_left]) if next_recharge_shield else ("ATK %s DMG in %d" % [dmg_txt, turns_left])
 	if boss_id == "mirage_sphinx":
-		return "Đập %s DMG (x1.5 %s) trong %d lượt" % [dmg_txt, "chữ L" if sphinx_wants_l_cut else "thẳng", turns_left]
-	if boss_id == "rift_crawler": return "Đập %s DMG + %d Đá tâm trong %d lượt" % [dmg_txt, garbage_count, turns_left]
-	if boss_id == "null_sentinel": return "Đập %s DMG + Khóa x2 trong %d lượt" % [dmg_txt, turns_left]
-	if boss_id == "blight_leech": return "Hút ½ Shield + Đập %s DMG trong %d lượt" % [dmg_txt, turns_left]
-	return "Đập %s DMG + %d Đá trong %d lượt" % [dmg_txt, garbage_count, turns_left]
+		return "ATK %s DMG (x1.5 %s) in %d" % [dmg_txt, "L-Cut" if sphinx_wants_l_cut else "Straight", turns_left]
+	if boss_id == "rift_crawler": return "ATK %s DMG + %d Center Rock in %d" % [dmg_txt, garbage_count, turns_left]
+	if boss_id == "null_sentinel": return "ATK %s DMG + Lock x2 in %d" % [dmg_txt, turns_left]
+	if boss_id == "blight_leech": return "Drain 50%% Shield + ATK %s DMG in %d" % [dmg_txt, turns_left]
+	return "ATK %s DMG + %d Garbage in %d" % [dmg_txt, garbage_count, turns_left]
 
 
 func serialize() -> Dictionary:

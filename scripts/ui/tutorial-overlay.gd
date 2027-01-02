@@ -57,14 +57,14 @@ func _build_ui() -> void:
 	vbox.add_child(_hint_label)
 
 	_done_btn = Button.new()
-	_done_btn.text = "Đã hiểu"
+	_done_btn.text = "Got it"
 	_done_btn.custom_minimum_size = Vector2(92, 42)
 	_done_btn.visible = false
 	_done_btn.pressed.connect(finish)
 	hbox.add_child(_done_btn)
 
 	_skip_btn = Button.new()
-	_skip_btn.text = "Bỏ qua"
+	_skip_btn.text = "Skip"
 	_skip_btn.custom_minimum_size = Vector2(82, 42)
 	_skip_btn.pressed.connect(skip)
 	hbox.add_child(_skip_btn)
@@ -113,16 +113,16 @@ func _set_step(step: int) -> void:
 		_pulse_tween.kill()
 	match step:
 		Step.SLASH:
-			_step_label.text = "HƯỚNG DẪN 1/3 • CHẺ KHỐI"
-			_hint_label.text = "Vuốt từ mép khối lớn theo rãnh (thẳng hoặc chữ L) thành 2 mảnh."
+			_step_label.text = "TUTORIAL 1/3 • SLASH"
+			_hint_label.text = "Swipe from outside the edge along seams (Straight or L-cut)."
 			_done_btn.visible = false
 		Step.PLACE:
-			_step_label.text = "HƯỚNG DẪN 2/3 • ĐẶT & XÓA HÀNG"
-			_hint_label.text = "Kéo cả 2 mảnh lên bàn 8x8 — theo dõi dự báo +DMG khi sắp nổ!"
+			_step_label.text = "TUTORIAL 2/3 • PLACE & CLEAR"
+			_hint_label.text = "Drag both pieces onto the 8x8 board to clear lines & deal DMG!"
 			_done_btn.visible = false
 		Step.INTENT:
-			_step_label.text = "HƯỚNG DẪN 3/3 • Ý ĐỊNH BOSS"
-			_hint_label.text = "Xem đòn kế của Boss ở trên. Kéo cả khối lớn để nhận x1.5!"
+			_step_label.text = "TUTORIAL 3/3 • BOSS INTENT"
+			_hint_label.text = "Watch the Boss intent above. Drop full blocks for x1.5 DMG!"
 			_done_btn.visible = true
 	_card.modulate.a = 0.85
 	_pulse_tween = create_tween().set_loops()

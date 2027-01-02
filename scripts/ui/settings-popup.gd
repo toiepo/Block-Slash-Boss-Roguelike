@@ -60,7 +60,7 @@ func _build_ui() -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]: margin.add_theme_constant_override(side, 22)
 	_card.add_child(margin)
 	var vbox := VBoxContainer.new(); vbox.add_theme_constant_override("separation", 12); margin.add_child(vbox)
-	var title := Label.new(); title.text = "⚙  CÀI ĐẶT"; title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := Label.new(); title.text = "⚙  SETTINGS"; title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26); title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28))
 	vbox.add_child(title)
 
@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	vbox.add_child(toggles)
 
 	var sec := Label.new()
-	sec.text = "GIAO DIỆN CHẾ ĐỘ ENDLESS"
+	sec.text = "CLASSIC THEME"
 	sec.add_theme_font_size_override("font_size", 16)
 	sec.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
 	vbox.add_child(sec)
@@ -82,12 +82,12 @@ func _build_ui() -> void:
 	for sid in EndlessSkinConfig.SKIN_IDS:
 		vbox.add_child(_build_skin_card(sid))
 
-	_restart_btn = Button.new(); _restart_btn.text = "↻  Chơi lại ván mới"
+	_restart_btn = Button.new(); _restart_btn.text = "↻  Restart Run"
 	_restart_btn.custom_minimum_size = Vector2(0, 50); _restart_btn.add_theme_font_size_override("font_size", 18)
 	ThemePalette.apply_button_theme(_restart_btn, Color(0.24, 0.09, 0.11), Color(0.92, 0.34, 0.34), Color(1.0, 0.85, 0.85), 10, 2)
 	_restart_btn.visible = false; _restart_btn.pressed.connect(func() -> void: hide_popup(); restart_requested.emit())
 	vbox.add_child(_restart_btn)
-	var close_btn := Button.new(); close_btn.text = "Đóng"; close_btn.custom_minimum_size = Vector2(0, 52)
+	var close_btn := Button.new(); close_btn.text = "Close"; close_btn.custom_minimum_size = Vector2(0, 52)
 	close_btn.add_theme_font_size_override("font_size", 19)
 	ThemePalette.apply_button_theme(close_btn, Color(0.14, 0.18, 0.26), Color(0.42, 0.56, 0.74), Color(0.96, 0.98, 1.0), 10, 2)
 	close_btn.pressed.connect(hide_popup); vbox.add_child(close_btn)
@@ -163,8 +163,8 @@ func get_skin_card_count() -> int: return _skin_cards.size()
 
 
 func _refresh_visuals() -> void:
-	_sfx_btn.text = "Âm thanh: TẮT" if _muted else "Âm thanh: BẬT"
-	_hap_btn.text = "Rung: BẬT" if _haptics else "Rung: TẮT"
+	_sfx_btn.text = "Sound Effects: OFF" if _muted else "Sound Effects: ON"
+	_hap_btn.text = "Haptics: ON" if _haptics else "Haptics: OFF"
 	ThemePalette.apply_button_theme(_sfx_btn, Color(0.10, 0.12, 0.16) if _muted else Color(0.08, 0.18, 0.20), Color(0.23, 0.27, 0.35) if _muted else Color(0.18, 0.83, 0.75), Color(0.55, 0.60, 0.68) if _muted else Color(0.18, 0.83, 0.75), 10, 2)
 	ThemePalette.apply_button_theme(_hap_btn, Color(0.08, 0.18, 0.20) if _haptics else Color(0.10, 0.12, 0.16), Color(0.18, 0.83, 0.75) if _haptics else Color(0.23, 0.27, 0.35), Color(0.18, 0.83, 0.75) if _haptics else Color(0.55, 0.60, 0.68), 10, 2)
 	for sid in EndlessSkinConfig.SKIN_IDS:
@@ -173,7 +173,7 @@ func _refresh_visuals() -> void:
 		var card: PanelContainer = _skin_cards[sid]
 		card.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(Color(0.12, 0.16, 0.24, 0.96) if active else Color(0.07, 0.10, 0.15, 0.92), sk["hud_border"] if active else Color(0.24, 0.30, 0.40), 12, 3 if active else 1))
 		var b: Label = _skin_badges[sid]
-		b.text = "✓ ĐANG DÙNG" if active else "CHỌN"
+		b.text = "✓ ACTIVE" if active else "SELECT"
 		b.add_theme_color_override("font_color", sk["hud_border"] if active else Color(0.58, 0.66, 0.76))
 
 

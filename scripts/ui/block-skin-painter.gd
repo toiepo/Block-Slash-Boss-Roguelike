@@ -14,19 +14,24 @@ static func resolve_color(cell_data: CellData, skin_id: String) -> Color:
 	return cols[cell_data.color_variant % cols.size()]
 
 
-static func draw_cell(canvas: CanvasItem, rect: Rect2, cell_data: CellData, skin_id: String, alpha: float = 1.0, glow: bool = false, sheen: float = 0.0) -> void:
+static func draw_cell(canvas: CanvasItem, rect: Rect2, cell_data: CellData, skin_id: String, alpha: float = 1.0, glow: bool = false, sheen: float = 0.0, color_override: Color = Color(0, 0, 0, 0)) -> void:
 	if cell_data == null or cell_data.is_empty(): return
 	var inner := rect.grow(-maxf(2.0, rect.size.x * 0.055))
-	var col: Color = resolve_color(cell_data, skin_id)
+	var col: Color = color_override if color_override.a > 0.01 else resolve_color(cell_data, skin_id)
 	match skin_id:
 		"cyber_neon": _draw_neon_cell(canvas, inner, col, cell_data, alpha, glow)
 		"dark_fantasy": _draw_gem_cell(canvas, inner, col, cell_data, alpha, glow)
 		_: _draw_chunky_cell(canvas, inner, col, cell_data, alpha, glow)
 	if cell_data.type == CellData.Type.DOUBLE:
-		_draw_double_sheen(canvas, inner, sheen, alpha)
+		var pulse_sheen: float = fmod(sheen / 2.2, 1.0) if sheen > 0.0 else 0.0
+		_draw_double_sheen(canvas, inner, pulse_sheen, alpha)
 		CellDrawHelper._draw_double_badge(canvas, inner, alpha)
 	elif cell_data.type == CellData.Type.BOMB:
 		CellDrawHelper._draw_bomb_icon(canvas, inner, alpha)
+		var spark_a: float = 0.45 + 0.55 * absf(sin(sheen * 11.0))
+		var tip := inner.position + Vector2(inner.size.x * 0.68, inner.size.y * 0.22)
+		canvas.draw_circle(tip, 4.2, Color(1.0, 0.85, 0.25, spark_a * alpha))
+		canvas.draw_circle(tip, 2.0, Color(1, 1, 1, spark_a * alpha))
 	elif cell_data.type == CellData.Type.GARBAGE:
 		CellDrawHelper._draw_garbage_cracks(canvas, inner, alpha)
 	if cell_data.is_steel:
@@ -42,18 +47,22 @@ static func draw_piece(canvas: CanvasItem, piece: BlockPiece, origin_px: Vector2
 
 static func _draw_chunky_cell(canvas: CanvasItem, r: Rect2, col: Color, cd: CellData, alpha: float, glow: bool) -> void:
 	var c := col; c.a *= alpha
-	var rim: Color = Color("#FFE46B") if (glow or cd.type == CellData.Type.DOUBLE) else c.darkened(0.45)
+	var rim: Color = Color("#FFE46B") if (glow or cd.type == CellData.Type.DOUBLE) else c.darkened(0.48)
 	rim.a = alpha
-	_sb.bg_color = c.darkened(0.24); _sb.border_color = rim
-	_sb.set_border_width_all(3 if glow else 2); _sb.set_corner_radius_all(int(minf(9.0, r.size.x * 0.22)))
+	var rad: int = int(minf(9.0, r.size.x * 0.22))
+	_sb.bg_color = c.darkened(0.32); _sb.border_color = rim
+	_sb.set_border_width_all(3 if glow else 2); _sb.set_corner_radius_all(rad)
 	canvas.draw_style_box(_sb, r)
-	var face := Rect2(r.position.x + 2.0, r.position.y + 2.0, r.size.x - 4.0, r.size.y - 7.0)
-	_sb.bg_color = c; _sb.set_border_width_all(0); _sb.set_corner_radius_all(int(minf(7.0, face.size.x * 0.18)))
-	canvas.draw_style_box(_sb, face)
-	var hi := Color(1, 1, 1, 0.46 * alpha)
+	var face := Rect2(r.position.x + 2.0, r.position.y + 2.0, r.size.x - 7.0, r.size.y - 8.0)
+	var hi_side := c.lightened(0.22); hi_side.a = alpha
+	_sb.bg_color = hi_side; _sb.set_border_width_all(0); _sb.set_corner_radius_all(int(minf(7.0, face.size.x * 0.18)))
+	canvas.draw_style_box(_sb, Rect2(face.position, face.size + Vector2(1.5, 1.5)))
+	_sb.bg_color = c; canvas.draw_style_box(_sb, Rect2(face.position + Vector2(2.0, 2.0), face.size - Vector2(2.0, 2.0)))
+	var hi := Color(1, 1, 1, 0.48 * alpha)
 	_sb.bg_color = hi; _sb.set_border_width_all(0); _sb.set_corner_radius_all(4)
-	canvas.draw_style_box(_sb, Rect2(face.position + Vector2(6, 4), Vector2(maxf(8.0, face.size.x * 0.44), maxf(5.0, face.size.y * 0.14))))
-	canvas.draw_circle(face.position + Vector2(face.position.x * 0.0 + minf(face.size.x - 8.0, 6.0 + maxf(8.0, face.size.x * 0.44) + 7.0), 6.5), 2.5, Color(1, 1, 1, 0.48 * alpha))
+	var pill_w: float = maxf(8.0, face.size.x * 0.44)
+	canvas.draw_style_box(_sb, Rect2(face.position + Vector2(6, 4), Vector2(pill_w, maxf(5.0, face.size.y * 0.14))))
+	canvas.draw_circle(face.position + Vector2(minf(face.size.x - 7.0, 6.0 + pill_w + 7.0), 6.5), 2.5, Color(1, 1, 1, 0.50 * alpha))
 
 
 static func _draw_neon_cell(canvas: CanvasItem, r: Rect2, col: Color, cd: CellData, alpha: float, glow: bool) -> void:

@@ -11,10 +11,10 @@ const FLOOR_ATK: Array[int] = [12, 13, 15, 17, 18, 20, 22, 24, 26, 28]
 const FLOOR_SLAM: Array[int] = [25, 27, 29, 31, 33, 35, 37, 39, 41, 44]
 
 const AFFIXES: Dictionary = {
-	"iron_plating": {"id": "iron_plating", "name": "Thiết Giáp", "desc": "+1 ô Thép cố định (trần 2/khối)."},
-	"ruined_board": {"id": "ruined_board", "name": "Bàn Đổ Nát", "desc": "Bàn đầu tầng có thêm 3 ô Đá rác."},
-	"blood_frenzy": {"id": "blood_frenzy", "name": "Huyết Chiến", "desc": "Boss +25% DMG, tăng tỷ lệ SWORD & DOUBLE."},
-	"frost_wall": {"id": "frost_wall", "name": "Bức Tường Băng", "desc": "Boss khởi đầu có Giáp = 12% HP."},
+	"iron_plating": {"id": "iron_plating", "name": "Steel Plating", "desc": "+1 permanent Steel tile (cap 2/block)."},
+	"ruined_board": {"id": "ruined_board", "name": "Crumbling Board", "desc": "Floor starts with 3 extra Garbage tiles."},
+	"blood_frenzy": {"id": "blood_frenzy", "name": "Bloodlust", "desc": "Boss +25% DMG, higher SWORD & DOUBLE rate."},
+	"frost_wall": {"id": "frost_wall", "name": "Frost Wall", "desc": "Boss starts with Shield = 12% Max HP."},
 }
 
 static var _loaded: bool = false

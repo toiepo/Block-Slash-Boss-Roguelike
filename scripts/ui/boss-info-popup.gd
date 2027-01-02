@@ -4,19 +4,19 @@ extends ColorRect
 ## Modal displaying Boss skills, stats, biome terrain rules, floor scenario/affixes, and active cut restrictions.
 
 const BIOME_TERRAIN_DESC: Dictionary = {
-	"stone_cavern": "Ô Đá Vỡ: Ăn hàng đi qua tự phá thêm 1 Đá rác ngẫu nhiên.",
-	"frost_cavern": "Ô Sương Giá: Đặt mảnh đè lên +4 Shield; ăn hàng đi qua -10% DMG.",
-	"iron_forge": "Ô Lò Nung: Ăn hàng tại ô này cộng thẳng +25 DMG.",
-	"venom_marsh": "Ô Bào Tử: Để trống 2 lượt tự mọc 1 ô gạch; ăn qua +15 DMG.",
-	"sunken_ruins": "Ô Cát Lún (hàng đáy): Lượt không ăn hàng, gạch hàng 7 trượt xuống đáy.",
-	"void_citadel": "Ô Cổng Dị Giới (1 cặp): Xóa 1 ô Cổng kích nổ luôn ô Cổng còn lại.",
-	"obsidian_spire": "Ô Hắc Diện (2 ô): Ăn hàng tại ô này cộng +15 DMG (kích hoạt Búa Rèn Nóng).",
+	"stone_cavern": "Shatter Stone: Clearing through it destroys 1 random Garbage tile.",
+	"frost_cavern": "Frost Tile: Placing on it grants +4 Shield; clearing deals -10% DMG.",
+	"iron_forge": "Forge Tile: Clearing on it deals +25 bonus DMG.",
+	"venom_marsh": "Spore Tile: Grows a tile if left empty 2 turns; clearing deals +15 Poison DMG.",
+	"sunken_ruins": "Quicksand (bottom row): Row 7 tiles shift down if no line cleared.",
+	"void_citadel": "Void Portal (linked pair): Clearing 1 portal detonates its twin.",
+	"obsidian_spire": "Obsidian Tile (2 tiles): Clearing on it deals +15 bonus DMG.",
 }
 
 const SCENARIO_DESC: Dictionary = {
-	"BLITZ": "BLITZ (Tốc chiến): Boss 70% HP nhưng đánh nhanh hơn 1 lượt. Hạ trong ≤ 4 lượt: +5 HP & +1 Đạo cụ.",
-	"BOUNTY": "BOUNTY (Kho báu): 2 Ô Rương Vàng trên bàn. Ăn sạch trước khi hạ Boss: chọn Cổ vật x2.",
-	"CURSED": "CURSED (Nguyền rủa): Tầng có thêm Biến số Tầng, tăng tỷ lệ rơi nâng cấp Cổ vật.",
+	"BLITZ": "Blitz: 70% HP • Faster ATK • Beat in ≤ 4 turns for +5 HP & +1 Item.",
+	"BOUNTY": "Bounty: Clear 2 Chest tiles before winning for double Relic draft.",
+	"CURSED": "Cursed: Extra Affix • Higher Relic upgrade odds.",
 }
 
 var _card: PanelContainer = null
@@ -86,15 +86,15 @@ func _build_ui() -> void:
 	_stats_label = _make_label(16, Color(0.90, 0.94, 0.98))
 	vbox.add_child(_stats_label)
 
-	vbox.add_child(_make_section_header("KỸ NĂNG BOSS"))
+	vbox.add_child(_make_section_header("BOSS SKILLS"))
 	_skill_label = _make_label(17, Color(0.96, 0.97, 0.99))
 	vbox.add_child(_skill_label)
 
-	vbox.add_child(_make_section_header("ĐỊA HÌNH BẢN ĐỒ & KỊCH BẢN"))
+	vbox.add_child(_make_section_header("MAP TERRAIN & SCENARIO"))
 	_map_label = _make_label(16, Color(0.84, 0.92, 0.98))
 	vbox.add_child(_map_label)
 
-	vbox.add_child(_make_section_header("HẠN CHẾ ĐANG HIỆU LỰC LƯỢT NÀY"))
+	vbox.add_child(_make_section_header("ACTIVE RESTRICTIONS THIS TURN"))
 	_restrict_label = _make_label(16, Color(1.0, 0.55, 0.45))
 	vbox.add_child(_restrict_label)
 
@@ -119,51 +119,51 @@ func show_boss_info(controller: GameController, is_floor_intro: bool = false) ->
 			if res is Texture2D: _avatar_cache[b.svg_path] = res
 		if _avatar_cache.has(b.svg_path): _avatar.texture = _avatar_cache[b.svg_path]
 
-	var floor_txt: String = ("TẦNG %d (OVERDRIVE)" % (controller.floor_index + 1)) if controller.overdrive_mode else ("TẦNG %d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT])
+	var floor_txt: String = ("OVERDRIVE F%d" % (controller.floor_index + 1)) if controller.overdrive_mode else ("FLOOR %d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT])
 	_floor_label.text = "%s • %s" % [floor_txt, str(biome.get("name", b.biome_id))]
 	_name_label.text = b.boss_name
 	_quote_label.text = ("\"%s\"" % b.intro_quote) if not b.intro_quote.is_empty() else ""
 	_quote_label.visible = not b.intro_quote.is_empty()
 	var eff_dmg: int = BossMechanicsHelper.get_effective_attack_dmg(b, controller.board_state)
 	var dmg_txt: String = "???" if BossMechanicsHelper.should_hide_intent_dmg(b) else str(eff_dmg)
-	_stats_label.text = "HP: %d/%d  |  🛡 Giáp: %d  |  Đánh: %s DMG / %d lượt  |  Đập bàn: %d DMG" % [b.hp, b.max_hp, b.boss_shield, dmg_txt, b.attack_interval, b.slam_dmg]
+	_stats_label.text = "HP: %d/%d  |  🛡 Shield: %d  |  ATK: %s / %d turns  |  Slam: %d DMG" % [b.hp, b.max_hp, b.boss_shield, dmg_txt, b.attack_interval, b.slam_dmg]
 
 	var skill_lines: Array[String] = ["• " + b.desc]
-	if b.boss_phase >= 2: skill_lines.append("• Trạng thái: PHA 2 (NỔI GIẬN)")
+	if b.boss_phase >= 2: skill_lines.append("• Status: PHASE 2 • ENRAGED")
 	if b.boss_id == "apex_amalgam" and not b.copied_mechanic.is_empty():
-		skill_lines.append("• Cơ chế đang sao chép: %s" % b.copied_mechanic)
+		skill_lines.append("• Mimicked mechanic: %s" % b.copied_mechanic)
 	if b.poison_stacks > 0:
 		var pdmg: int = RelicEffectsV04b.get_poison_dmg_per_stack(controller.relic_manager)
-		skill_lines.append("• Độc đang bám: %d stack (-%d DMG cuối mỗi lượt)" % [b.poison_stacks, b.poison_stacks * maxi(12, pdmg)])
+		skill_lines.append("• Poison stacks: %d (-%d DMG/turn)" % [b.poison_stacks, b.poison_stacks * maxi(12, pdmg)])
 	_skill_label.text = "\n".join(skill_lines)
 
-	var map_lines: Array[String] = ["• " + str(BIOME_TERRAIN_DESC.get(b.biome_id, "Không có địa hình đặc biệt."))]
+	var map_lines: Array[String] = ["• " + str(BIOME_TERRAIN_DESC.get(b.biome_id, "No special terrain."))]
 	if controller.current_scenario != "STANDARD" and SCENARIO_DESC.has(controller.current_scenario):
 		map_lines.append("• " + str(SCENARIO_DESC[controller.current_scenario]))
 	for aid in b.affixes:
 		var af: Dictionary = BossDatabase.get_affix(aid)
 		if not af.is_empty():
-			map_lines.append("• Biến số [%s]: %s" % [str(af["name"]), str(af["desc"])])
+			map_lines.append("• Affix [%s]: %s" % [str(af["name"]), str(af["desc"])])
 	_map_label.text = "\n".join(map_lines)
 
 	var rests: Array[String] = []
 	var ac: CutConstraints = controller.active_constraints
 	if ac != null:
-		if ac.locked_axis == CutConstraints.AxisLock.HORIZONTAL: rests.append("• Khóa cắt ngang (chỉ cắt dọc hoặc 0-cắt).")
-		elif ac.locked_axis == CutConstraints.AxisLock.VERTICAL: rests.append("• Khóa cắt dọc (chỉ cắt ngang hoặc 0-cắt).")
-		if ac.forbid_straight: rests.append("• Cấm cắt thẳng (chỉ cắt chữ L hoặc 0-cắt).")
-		if ac.forbid_uncut: rests.append("• Cấm thả nguyên khối 0-cắt.")
-		if not ac.steel_cells.is_empty(): rests.append("• Khối gốc có %d ô Thép (khóa đường cắt tiếp giáp)." % ac.steel_cells.size())
+		if ac.locked_axis == CutConstraints.AxisLock.HORIZONTAL: rests.append("• Horizontal cut locked (vertical or Full Drop only).")
+		elif ac.locked_axis == CutConstraints.AxisLock.VERTICAL: rests.append("• Vertical cut locked (horizontal or Full Drop only).")
+		if ac.forbid_straight: rests.append("• Straight cuts banned (L-cut or Full Drop only).")
+		if ac.forbid_uncut: rests.append("• Full Drop (0-cut) is banned.")
+		if not ac.steel_cells.is_empty(): rests.append("• Block has %d Steel tile(s) blocking adjacent cuts." % ac.steel_cells.size())
 	if controller.null_double_turns > 0:
-		rests.append("• Ô DOUBLE (x2) đang bị vô hiệu hóa lượt này.")
+		rests.append("• DOUBLE (x2) tiles are disabled this turn.")
 	if rests.is_empty():
-		_restrict_label.text = "• Không có hạn chế cắt nào trong lượt này."
+		_restrict_label.text = "• No active cut restrictions this turn."
 		_restrict_label.add_theme_color_override("font_color", Color(0.55, 0.88, 0.68))
 	else:
 		_restrict_label.text = "\n".join(rests)
 		_restrict_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
 
-	_close_btn.text = "⚔  Bắt đầu chiến đấu" if is_floor_intro else "Đóng"
+	_close_btn.text = "⚔  Fight!" if is_floor_intro else "Close"
 	visible = true
 
 

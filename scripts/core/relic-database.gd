@@ -6,21 +6,21 @@ extends RefCounted
 const ITEMS_JSON_PATH: String = "res://data/items-and-relics.json"
 
 const BASE_RELICS: Array[Dictionary] = [
-	{"id": "sharp_blade", "tier": "base", "name": "Lưỡi Dao Bén", "icon": "🔪", "desc": "Ô sát vết cắt +6 DMG khi bị ăn."},
-	{"id": "perfect_balance", "tier": "base", "name": "Cân Bằng Hoàn Hảo", "icon": "⚖", "desc": "2 mảnh bằng số ô: +35% DMG lượt đó."},
-	{"id": "single_slash", "tier": "base", "name": "Nhát Chém Độc Nhất", "icon": "━", "desc": "Cắt thẳng 1 nét: +6 Shield cuối lượt."},
-	{"id": "lethal_angle", "tier": "base", "name": "Góc Vuông Tử Thần", "icon": "┗", "desc": "Cắt chữ L: +25% DMG lượt đó."},
-	{"id": "heavy_strike", "tier": "base", "name": "Trọng Kích", "icon": "🔨", "desc": "Thả nguyên khối tăng từ x1.5 lên x2.0."},
-	{"id": "flame_chain", "tier": "base", "name": "Chuỗi Lửa", "icon": "🔥", "desc": "Bước Combo tăng từ +0.2 lên +0.35."},
-	{"id": "armory", "tier": "base", "name": "Kho Vũ Khí", "icon": "⚔", "desc": "Ô Kiếm +10 DMG & tăng tỷ lệ rơi."},
-	{"id": "stone_breaker", "tier": "base", "name": "Phá Đá", "icon": "💎", "desc": "Ô Đá rác gây 20 DMG khi bị xóa."},
-	{"id": "multi_line", "tier": "base", "name": "Đa Tuyến", "icon": "✦", "desc": "Xóa ≥ 2 hàng/cột cùng lúc: +40 DMG."},
-	{"id": "thick_armor", "tier": "base", "name": "Giáp Dày", "icon": "🛡", "desc": "Vào tầng +15 Shield; ô Shield +4 giáp."},
-	{"id": "campfire", "tier": "base", "name": "Lửa Trại", "icon": "⛺", "desc": "Hồi +12 HP mỗi khi hạ gục Boss."},
-	{"id": "slam_resist", "tier": "base", "name": "Kháng Đập Bàn", "icon": "🪨", "desc": "Giảm 50% DMG đập bàn & giữ ½ Combo."},
-	{"id": "break_cap", "tier": "base", "name": "Đột Phá Trần", "icon": "✖", "desc": "Trần x2 nâng lên x32 & tăng tỷ lệ rơi."},
-	{"id": "sacrifice_shard", "tier": "base", "name": "Mảnh Vỡ Hi Sinh", "icon": "🗑", "desc": "1 lần/tầng: vứt bỏ 1 mảnh sau khi cắt."},
-	{"id": "vampire_fang", "tier": "base", "name": "Nanh Huyết", "icon": "🩸", "desc": "Ăn hàng có ô Kiếm: hồi 6% DMG (min +2, max +10 HP)."},
+	{"id": "sharp_blade", "tier": "base", "name": "Razor Edge", "icon": "🔪", "desc": "Cut-adjacent tiles deal +6 DMG when cleared."},
+	{"id": "perfect_balance", "tier": "base", "name": "Perfect Balance", "icon": "⚖", "desc": "Even cut (equal sizes): +35% DMG this turn."},
+	{"id": "single_slash", "tier": "base", "name": "Clean Cut", "icon": "━", "desc": "Straight cut: +6 Shield at turn end."},
+	{"id": "lethal_angle", "tier": "base", "name": "Lethal Corner", "icon": "┗", "desc": "L-cut: +25% DMG this turn."},
+	{"id": "heavy_strike", "tier": "base", "name": "Heavy Slam", "icon": "🔨", "desc": "Full Drop multiplier raised from x1.5 to x2.0."},
+	{"id": "flame_chain", "tier": "base", "name": "Flame Streak", "icon": "🔥", "desc": "Combo step increased from +0.2 to +0.35."},
+	{"id": "armory", "tier": "base", "name": "Armory", "icon": "⚔", "desc": "SWORD tiles +10 DMG & higher spawn rate."},
+	{"id": "stone_breaker", "tier": "base", "name": "Stonebreaker", "icon": "💎", "desc": "Garbage tiles deal 20 DMG when cleared."},
+	{"id": "multi_line", "tier": "base", "name": "Multi-Line", "icon": "✦", "desc": "Clearing 2+ lines at once deals +40 DMG."},
+	{"id": "thick_armor", "tier": "base", "name": "Heavy Armor", "icon": "🛡", "desc": "Start floor with +15 Shield; SHIELD +4."},
+	{"id": "campfire", "tier": "base", "name": "Campfire", "icon": "⛺", "desc": "Heal +12 HP after defeating each Boss."},
+	{"id": "slam_resist", "tier": "base", "name": "Slam Guard", "icon": "🪨", "desc": "-50% Boss Slam DMG & keep half Combo."},
+	{"id": "break_cap", "tier": "base", "name": "Limit Break", "icon": "✖", "desc": "DOUBLE cap raised to x32 & higher drop rate."},
+	{"id": "sacrifice_shard", "tier": "base", "name": "Sacrificial Shard", "icon": "🗑", "desc": "Once/floor: discard 1 piece after cutting."},
+	{"id": "vampire_fang", "tier": "base", "name": "Blood Fang", "icon": "🩸", "desc": "Clear with SWORD: heal 6% DMG (2–10 HP)."},
 ]
 
 static var _loaded: bool = false

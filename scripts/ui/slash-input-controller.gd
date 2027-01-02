@@ -4,7 +4,7 @@ extends RefCounted
 ## Handles forgiving grid-seam snapping, fast-swipe interpolation, and live split offsets.
 
 const SNAP_RADIUS_FACTOR: float = 0.48
-const BORDER_START_MARGIN: float = 0.90
+const BORDER_START_MARGIN: float = 1.35
 const LIVE_SPLIT_GAP_PX: float = 10.0
 
 var slasher := GridSeamSlasher.new()

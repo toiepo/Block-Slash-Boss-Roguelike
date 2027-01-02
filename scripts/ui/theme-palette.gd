@@ -30,7 +30,7 @@ static func get_biome_palette(biome_id: String, depth: int = 0) -> Dictionary:
 	else:
 		border = border.lightened(0.12); frame = frame.lightened(0.16)
 	return {
-		"name": str(b.get("name", "Hầm Đá")),
+		"name": str(b.get("name", "Stone Cavern")),
 		"biome_id": str(b.get("id", biome_id)),
 		"pattern": str(b.get("pattern", "bricks")),
 		"depth": d,
@@ -68,7 +68,7 @@ static func get_chapter_palette(chapter: int) -> Dictionary:
 
 static func get_endless_palette() -> Dictionary:
 	return {
-		"name": "Endless Arcade",
+		"name": "Classic Arcade",
 		"biome_id": "endless",
 		"pattern": "lattice",
 		"depth": 0,

@@ -77,19 +77,19 @@ func refresh_ui() -> void:
 	boss_card.add_theme_stylebox_override("panel", ThemePalette.make_panel_style(Color(0.11, 0.09, 0.14, 0.95), Color(0.92, 0.36, 0.32, 0.58), 14, 2))
 
 	var stats: Dictionary = save_manager.load_stats()
-	endless_best_label.text = "Kỷ lục: %s điểm" % EndlessScoreCalculator.format_score(int(stats["endless_best_score"]))
-	boss_clears_label.text = "Đã phá đảo: %d lần" % int(stats["boss_clears_count"])
+	endless_best_label.text = "BEST: %s" % EndlessScoreCalculator.format_score(int(stats["endless_best_score"]))
+	boss_clears_label.text = "Clears: %d" % int(stats["boss_clears_count"])
 
 	var e_pv: Dictionary = save_manager.get_endless_save_preview()
 	var has_e: bool = bool(e_pv["has_save"])
 	endless_continue_button.visible = has_e
 	if has_e:
-		endless_continue_button.text = "Tiếp tục (%s điểm)" % EndlessScoreCalculator.format_score(int(e_pv["score"]))
-		endless_new_button.text = "Chơi mới"
+		endless_continue_button.text = "Continue (Turn %d)" % int(e_pv.get("turn_count", 1))
+		endless_new_button.text = "New Classic"
 		ThemePalette.apply_button_theme(endless_continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 		ThemePalette.apply_button_theme(endless_new_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
 	else:
-		endless_new_button.text = "Chơi ngay"
+		endless_new_button.text = "Play Classic"
 		ThemePalette.apply_button_theme(endless_new_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 
 	var preview: Dictionary = save_manager.get_save_preview()
@@ -100,9 +100,9 @@ func refresh_ui() -> void:
 		var b_name: String = str(preview.get("biome_name", ""))
 		var b_seg: String = (" • %s" % b_name) if not b_name.is_empty() else ""
 		if bool(preview.get("overdrive_mode", false)) or floor_num > BossDatabase.FLOOR_COUNT:
-			continue_button.text = "Tiếp tục (Tầng %d Overdrive • %s)" % [floor_num, str(preview["boss_name"])]
+			continue_button.text = "Continue (Floor %d Overdrive • %s)" % [floor_num, str(preview["boss_name"])]
 		else:
-			continue_button.text = "Tiếp tục (Tầng %d/%d%s • %s)" % [floor_num, BossDatabase.FLOOR_COUNT, b_seg, str(preview["boss_name"])]
+			continue_button.text = "Continue (Floor %d/%d%s • %s)" % [floor_num, BossDatabase.FLOOR_COUNT, b_seg, str(preview["boss_name"])]
 		ThemePalette.apply_button_theme(continue_button, COLOR_PRIMARY_BG, COLOR_PRIMARY_BORDER, COLOR_PRIMARY_TEXT, 10, 2)
 		ThemePalette.apply_button_theme(new_run_button, COLOR_SECONDARY_BG, COLOR_SECONDARY_BORDER, COLOR_SECONDARY_TEXT, 10, 2)
 		_primary_button_name = "continue"
@@ -116,8 +116,8 @@ func get_primary_button_name() -> String:
 
 
 func _refresh_toggles() -> void:
-	sfx_toggle_button.text = "Âm thanh: TẮT" if _muted else "Âm thanh: BẬT"
-	haptics_toggle_button.text = "Rung: BẬT" if _haptics else "Rung: TẮT"
+	sfx_toggle_button.text = "SFX: OFF" if _muted else "SFX: ON"
+	haptics_toggle_button.text = "Haptics: ON" if _haptics else "Haptics: OFF"
 	if not _muted:
 		ThemePalette.apply_button_theme(sfx_toggle_button, COLOR_TOGGLE_ON_BG, COLOR_TOGGLE_ON_ACCENT, COLOR_TOGGLE_ON_ACCENT, 10, 2)
 	else:

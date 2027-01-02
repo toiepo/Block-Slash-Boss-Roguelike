@@ -6,6 +6,7 @@ extends Control
 const SLASH_SHADER: Shader = preload("res://shaders/slash-glow.gdshader")
 
 var _is_headless: bool = false
+var _combo_stage: ComboStageOverlay = null
 
 
 func _ready() -> void:
@@ -13,47 +14,42 @@ func _ready() -> void:
 	_is_headless = (DisplayServer.get_name() == "headless")
 
 
-func is_headless_safe() -> bool:
-	return _is_headless
+func get_combo_stage() -> ComboStageOverlay:
+	if _combo_stage == null:
+		_combo_stage = ComboStageOverlay.new()
+		add_child(_combo_stage)
+	return _combo_stage
 
 
-func spawn_line_clear_burst(global_pos: Vector2, color: Color) -> void:
-	_spawn_burst(global_pos, color, 16, 220.0, 0.42, 7.0)
+func play_placement_fx(board_view: BoardView, piece: BlockPiece, gx: int, gy: int, is_uncut: bool, show_pts: bool, skin_id: String) -> void:
+	PlacementFxHelper.play_placement_fx(self, board_view, piece, gx, gy, is_uncut, show_pts, skin_id)
 
 
-func spawn_boss_hit_sparks(global_pos: Vector2, color: Color) -> void:
-	_spawn_burst(global_pos, color, 14, 260.0, 0.36, 6.0)
+func show_combo_stage(board_rect_global: Rect2, combo_streak: int, clear_count: int, skin_id: String) -> Dictionary:
+	return get_combo_stage().show_combo(board_rect_global, combo_streak, clear_count, skin_id)
 
 
-func spawn_slam_dust(global_pos: Vector2) -> void:
-	_spawn_burst(global_pos, Color(0.88, 0.76, 0.62), 16, 180.0, 0.48, 9.0)
-
-
-func spawn_bomb_blast(global_pos: Vector2) -> void:
-	_spawn_burst(global_pos, Color(0.98, 0.45, 0.09), 24, 300.0, 0.46, 10.0)
-
-
-func spawn_freeze_burst(global_pos: Vector2) -> void:
-	_spawn_burst(global_pos, Color(0.13, 0.83, 0.93), 18, 210.0, 0.50, 7.5)
-
-
-func spawn_new_record_burst(global_pos: Vector2) -> void:
-	_spawn_burst(global_pos, Color(1.0, 0.86, 0.22), 26, 280.0, 0.62, 8.5)
-
-
+func is_headless_safe() -> bool: return _is_headless
+func spawn_line_clear_burst(global_pos: Vector2, color: Color) -> void: _spawn_burst(global_pos, color, 16, 220.0, 0.42, 7.0)
+func spawn_boss_hit_sparks(global_pos: Vector2, color: Color) -> void: _spawn_burst(global_pos, color, 14, 260.0, 0.36, 6.0)
+func spawn_slam_dust(global_pos: Vector2) -> void: _spawn_burst(global_pos, Color(0.88, 0.76, 0.62), 16, 180.0, 0.48, 9.0)
+func spawn_bomb_blast(global_pos: Vector2) -> void: _spawn_burst(global_pos, Color(0.98, 0.45, 0.09), 24, 300.0, 0.46, 10.0)
+func spawn_freeze_burst(global_pos: Vector2) -> void: _spawn_burst(global_pos, Color(0.13, 0.83, 0.93), 18, 210.0, 0.50, 7.5)
+func spawn_new_record_burst(global_pos: Vector2) -> void: _spawn_burst(global_pos, Color(1.0, 0.86, 0.22), 26, 280.0, 0.62, 8.5)
 func spawn_skin_clear_burst(global_pos: Vector2, skin_id: String, is_all_clear: bool = false) -> void:
-	var sk: Dictionary = EndlessSkinConfig.get_skin(skin_id)
-	var col: Color = Color(1.0, 0.45, 0.22) if is_all_clear else sk["spark_color"]
+	var col: Color = Color(1.0, 0.45, 0.22) if is_all_clear else EndlessSkinConfig.get_skin(skin_id)["spark_color"]
 	_spawn_burst(global_pos, col, 28 if is_all_clear else 18, 300.0 if is_all_clear else 240.0, 0.56 if is_all_clear else 0.42, 8.5 if is_all_clear else 7.0)
-
-
+func play_endless_clear_fx(board_view: BoardView, hud_view: EndlessHudView, pts: int, bd: Dictionary, rows: Array[int], cols: Array[int], skin_id: String, origin_cell: Vector2i = Vector2i(3, 3)) -> void:
+	EndlessFxHelper.play_endless_clear_fx(self, board_view, hud_view, pts, bd, rows, cols, skin_id, origin_cell, _combo_stage)
+func play_combo_callout(board_rect_global: Rect2, clear_count: int, combo_streak: int, skin_id: String) -> String:
+	return EndlessFxHelper.play_combo_callout(self, board_rect_global, clear_count, combo_streak, skin_id)
+func play_all_clear_fx(board_rect_global: Rect2, skin_id: String) -> void: TileBurstFx.play_all_clear_fireworks(self, board_rect_global, skin_id)
+func play_bomb_explosion(board_view: BoardView, bomb_origins: Array, skin_id: String, sfx: ProceduralSfx = null, haptics: HapticsManager = null) -> void:
+	BombFxHelper.play_bomb_explosion(self, board_view, bomb_origins, skin_id, sfx, haptics)
 func trigger_hit_stop(duration_sec: float = 0.032) -> void:
-	if _is_headless or not is_inside_tree():
-		return
+	if _is_headless or not is_inside_tree(): return
 	Engine.time_scale = 0.08
-	get_tree().create_timer(duration_sec, true, false, true).timeout.connect(func() -> void:
-		Engine.time_scale = 1.0
-	)
+	get_tree().create_timer(duration_sec, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 
 
 func spawn_floating_score(from_global: Vector2, to_global: Vector2, pts: int, is_all_clear: bool = false) -> void:
@@ -65,7 +61,7 @@ func spawn_floating_score(from_global: Vector2, to_global: Vector2, pts: int, is
 	if is_all_clear:
 		col = Color(1.0, 0.36, 0.22); fsize = 38; tag = "ALL CLEAR!\n"
 	elif pts >= 5000:
-		col = Color(1.0, 0.42, 0.20); fsize = 36; tag = "BÙNG NỔ!\n" if pts >= 10000 else "TUYỆT ĐỈNH!\n"
+		col = Color(1.0, 0.42, 0.20); fsize = 36; tag = "UNSTOPPABLE!\n" if pts >= 10000 else "AWESOME!\n"
 	elif pts >= 1000:
 		col = Color(1.0, 0.86, 0.24); fsize = 32
 	var lbl := Label.new()

@@ -107,7 +107,7 @@ func _test_main_menu_hierarchy_and_subtitle() -> void:
 	root.add_child(mm)
 	await process_frame
 
-	_assert_eq(mm.subtitle_label.text, "Chẻ khối • Xếp lưới • Hạ gục Boss", "Vietnamese subtitle applied")
+	_assert_eq(mm.subtitle_label.text, "Slash • Fit • Conquer", "English subtitle applied")
 	_assert_eq(mm.get_primary_button_name(), "new_run", "New Run is primary CTA without save")
 	var new_sb := mm.new_run_button.get_theme_stylebox("normal") as StyleBoxFlat
 	_assert_eq(new_sb.bg_color, MainMenu.COLOR_PRIMARY_BG, "New Run styled with amber primary fill")

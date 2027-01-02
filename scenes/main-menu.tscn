@@ -51,7 +51,7 @@ theme_override_colors/font_color = Color(0.74, 0.83, 0.94, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.05, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 20
-text = "Chẻ khối • Xếp lưới • Hạ gục Boss"
+text = "Slash • Fit • Conquer"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="Center/VBox"]
@@ -81,20 +81,20 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.28, 1)
 theme_override_font_sizes/font_size = 22
-text = "CHƠI VÔ TẬN"
+text = "CLASSIC"
 
 [node name="EndlessBestLabel" type="Label" parent="Center/VBox/EndlessCard/Margin/VBox/HeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "Kỷ lục: 0 điểm"
+text = "BEST: 0"
 
 [node name="Desc" type="Label" parent="Center/VBox/EndlessCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.79, 0.88, 1)
 theme_override_font_sizes/font_size = 16
-text = "Bàn trống cổ điển • Combo điểm lớn • All Clear"
+text = "Cut, place & chase high scores"
 
 [node name="BtnRow" type="HBoxContainer" parent="Center/VBox/EndlessCard/Margin/VBox"]
 layout_mode = 2
@@ -108,7 +108,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.65
 theme_override_font_sizes/font_size = 21
-text = "Tiếp tục"
+text = "Continue"
 
 [node name="EndlessNewButton" type="Button" parent="Center/VBox/EndlessCard/Margin/VBox/BtnRow"]
 unique_name_in_owner = true
@@ -116,7 +116,7 @@ custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Chơi ngay"
+text = "Play Classic"
 
 [node name="BossCard" type="PanelContainer" parent="Center/VBox"]
 unique_name_in_owner = true
@@ -141,20 +141,20 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.45, 0.36, 1)
 theme_override_font_sizes/font_size = 22
-text = "THỬ THÁCH BOSS"
+text = "BOSS CHALLENGE"
 
 [node name="BossClearsLabel" type="Label" parent="Center/VBox/BossCard/Margin/VBox/HeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "Đã phá đảo: 0 lần"
+text = "Clears: 0"
 
 [node name="Desc" type="Label" parent="Center/VBox/BossCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.79, 0.88, 1)
 theme_override_font_sizes/font_size = 16
-text = "3 tầng Boss • 15 Cổ vật • Bom & Băng"
+text = "10-Floor Tower • Relics & Bosses"
 
 [node name="ContinueButton" type="Button" parent="Center/VBox/BossCard/Margin/VBox"]
 unique_name_in_owner = true
@@ -162,14 +162,14 @@ visible = false
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
-text = "Tiếp tục"
+text = "Continue"
 
 [node name="NewRunButton" type="Button" parent="Center/VBox/BossCard/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
-text = "Chơi mới"
+text = "New Run"
 
 [node name="Toggles" type="HBoxContainer" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 56)
@@ -181,21 +181,21 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
-text = "Âm thanh: BẬT"
+text = "SFX: ON"
 
 [node name="HapticsToggleButton" type="Button" parent="Center/VBox/Toggles"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
-text = "Rung: BẬT"
+text = "Haptics: ON"
 
 [node name="SettingsButton" type="Button" parent="Center/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
-text = "⚙  Cài đặt & Giao diện Endless"
+text = "⚙  Settings & Classic Theme"
 
 [node name="SettingsPopup" type="ColorRect" parent="."]
 unique_name_in_owner = true

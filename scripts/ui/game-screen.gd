@@ -124,7 +124,7 @@ func _update_action_buttons() -> void:
 	undo_cut_button.visible = can_undo; undo_cut_button.text = "↩ %d" % controller.undo_charges
 	undo_cut_button.modulate = Color(1.0, 0.85, 0.30) if (controller.soft_stuck or controller.bad_cut_pending) else Color.WHITE
 	forfeit_cut_button.visible = controller.phase == GameController.Phase.SLASHED and controller.bad_cut_pending
-	forfeit_cut_button.text = "Chịu phạt"
+	forfeit_cut_button.text = "Accept Penalty"
 	cutting_board.set_can_drag_whole(controller.phase == GameController.Phase.READY and not controller.active_constraints.forbid_uncut)
 
 
@@ -134,16 +134,16 @@ func _on_cut_completed(pa: BlockPiece, pb: BlockPiece, ctx: Dictionary) -> void:
 	fx_controller.spawn_slash_glow(c - Vector2(120, 0), c + Vector2(120, 0), ThemePalette.get_palette(controller.floor_index)["spark"])
 	controller.apply_cut(pa, pb, ctx); tutorial_overlay.on_cut_done()
 	if controller.phase == GameController.Phase.SLASHED:
-		hud_view.set_status("Kẹt cả 2 mảnh! Dùng Undo / đồ cứu hoặc Chịu phạt." if controller.bad_cut_pending else ("Cảnh báo: Không đặt đủ 2 mảnh!" if controller.soft_stuck else "Thả cả 2 mảnh lên bàn 8x8"))
+		hud_view.set_status("Bad cut! Use Undo / item or Accept Penalty." if controller.bad_cut_pending else ("Warning: split won't fit!" if controller.soft_stuck else "Place both pieces on the board"))
 func _on_undo_cut_pressed() -> void:
-	if controller.undo_cut(): sfx.play_slash_snap(); hud_view.set_status("Đã hủy cắt (còn %d lượt Undo)" % controller.undo_charges)
+	if controller.undo_cut(): sfx.play_slash_snap(); hud_view.set_status("Undid cut (%d left)" % controller.undo_charges)
 func _on_forfeit_cut_pressed() -> void: controller.forfeit_bad_cut()
 func _on_sacrifice_button_pressed() -> void:
 	if controller.relic_manager.can_use_sacrifice(): cutting_board.set_discard_mode(not cutting_board.discard_mode)
 func _on_piece_discard_requested(slot_id: int) -> void:
 	if controller.discard_piece(slot_id): sfx.play_slash_snap(); haptics.vibrate_slash()
 func _on_piece_discarded(_slot_id: int) -> void:
-	cutting_board.set_discard_mode(false); hud_view.set_status("Đã hi sinh 1 mảnh (1 lần/tầng)")
+	cutting_board.set_discard_mode(false); hud_view.set_status("Discarded 1 piece (1/floor)")
 func _on_piece_drag_started(slot_id: int, piece: BlockPiece, ptr_global: Vector2, origin_global: Vector2) -> void:
 	if drag_controller.is_busy(): cutting_board.set_hidden_slot(-1); return
 	if slot_id == 0:
@@ -167,12 +167,12 @@ func _on_damage_dealt(dmg: int, bd: Dictionary, rows: Array[int], cols: Array[in
 	hud_view.set_status("+%d DMG!" % dmg)
 func _on_boss_attacked(dmg: int, garbage_cells: Array[Vector2i], locked_axis: int) -> void:
 	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
-	hud_view.set_status("Boss -%d HP & khóa cắt %s!" % [dmg, "dọc" if locked_axis == CutConstraints.AxisLock.VERTICAL else "ngang"] if locked_axis != CutConstraints.AxisLock.NONE else "Boss -%d HP (+%d đá rác)!" % [dmg, garbage_cells.size()])
+	hud_view.set_status("Boss -%d HP & locked %s!" % [dmg, "VERT" if locked_axis == CutConstraints.AxisLock.VERTICAL else "HORIZ"] if locked_axis != CutConstraints.AxisLock.NONE else "Boss -%d HP (+%d Garbage)!" % [dmg, garbage_cells.size()])
 func _on_boss_slammed(dmg: int, slam_origin: Vector2i, reason: String) -> void:
 	sfx.play_boss_hit(); haptics.vibrate_boss_hit(); hud_view.play_player_hit_feedback()
 	board_view.flash_3x3_slam(slam_origin); fx_controller.spawn_slam_dust(board_view.get_cell_center_global(slam_origin + Vector2i(1, 1)))
-	var tag := "CẮT KẸT CẢ 2 MẢNH" if reason == "bad_cut" else ("KẸT MẢNH 2" if reason == "mid_turn" else "TRUE DEADLOCK")
-	hud_view.set_status("%s! Boss đập bàn -%d HP" % [tag, dmg])
+	var tag := "BAD CUT" if reason == "bad_cut" else ("MID-TURN STUCK" if reason == "mid_turn" else "TRUE DEADLOCK")
+	hud_view.set_status("%s! Boss SLAM -%d HP" % [tag, dmg])
 func _on_relic_draft_ready(options: Array[String], floor_cleared: int) -> void:
 	sfx.play_victory(); relic_draft_popup.show_draft(options, floor_cleared, RelicDraftPopup.DRAFT_COOLDOWN_SEC, controller.relic_manager.relic_levels, controller.get_next_floor_preview())
 func _on_intermission_ready(floor_cleared: int, next_preview: Dictionary, forge_option: String) -> void:
@@ -184,7 +184,7 @@ func _on_consumable_pressed(slot_idx: int) -> void:
 func _on_intermission_choice(choice: String) -> void: controller.choose_intermission_door(choice)
 func _on_overdrive_requested() -> void: controller.enter_overdrive()
 func _on_relic_selected(relic_id: String) -> void:
-	if controller.select_draft_relic(relic_id): hud_view.set_status("Tầng %d/%d — %s" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, controller.boss.boss_name])
+	if controller.select_draft_relic(relic_id): hud_view.set_status("Floor %d/%d — %s" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT, controller.boss.boss_name])
 func _on_match_ended(victory: bool, stats: Dictionary) -> void:
 	if victory: sfx.play_victory()
 	else: sfx.play_defeat()
@@ -196,4 +196,4 @@ func _on_boss_info_requested() -> void: boss_info_popup.show_boss_info(controlle
 func _on_restart_requested() -> void:
 	if _is_endless and _endless_bridge != null: _endless_bridge.restart(); return
 	boss_info_popup.hide_popup(); relic_draft_popup.hide_popup(); intermission_popup.hide_popup(); result_popup.hide_popup()
-	_last_floor_themed = -1; _last_floor_intro_shown = -1; _last_turn_seen = 1; controller.start_new_run(); hud_view.set_status("Vuốt cắt khối thành 2 mảnh")
+	_last_floor_themed = -1; _last_floor_intro_shown = -1; _last_turn_seen = 1; controller.start_new_run(); hud_view.set_status("Swipe from edge to slash")

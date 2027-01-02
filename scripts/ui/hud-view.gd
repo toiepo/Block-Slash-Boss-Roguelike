@@ -98,9 +98,9 @@ func update_state(controller: GameController) -> void:
 	_boss_hp_tween = create_tween()
 	_boss_hp_tween.tween_property(boss_hp_bar, "value", float(b.hp), 0.18)
 
-	var floor_tag: String = ("T%d ∞" % (controller.floor_index + 1)) if controller.overdrive_mode else ("T%d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT])
+	var floor_tag: String = ("OVERDRIVE F%d" % (controller.floor_index + 1)) if controller.overdrive_mode else ("F%d/%d" % [controller.floor_index + 1, BossDatabase.FLOOR_COUNT])
 	var scen_tag: String = (" [%s]" % controller.current_scenario) if controller.current_scenario != "STANDARD" else ""
-	var phase_tag: String = " [PHA 2 • NỔI GIẬN]" if (b.boss_phase >= 2 and controller.floor_index == 9) else (" [PHA 2]" if b.boss_phase >= 2 else "")
+	var phase_tag: String = " [PHASE 2 • ENRAGED]" if (b.boss_phase >= 2 and controller.floor_index == 9) else (" [PHASE 2]" if b.boss_phase >= 2 else "")
 	var bsh_tag: String = ("  🛡%d" % b.boss_shield) if b.boss_shield > 0 else ""
 	boss_hp_label.text = "%s%s • %s%s  %d/%d%s" % [floor_tag, scen_tag, b.boss_name, phase_tag, b.hp, b.max_hp, bsh_tag]
 	var bar_col: Color = ThemePalette.COLOR_BOSS_SHIELD if b.boss_shield > 0 else ThemePalette.COLOR_BOSS_HP

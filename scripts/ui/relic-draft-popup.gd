@@ -41,7 +41,7 @@ func _build_ui() -> void:
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.add_theme_font_size_override("font_size", 26)
 	_title_label.add_theme_color_override("font_color", Color(0.98, 0.82, 0.25))
-	_title_label.text = "CHỌN 1 CỔ VẬT"
+	_title_label.text = "DRAFT 1 OF 3 RELICS"
 	vbox.add_child(_title_label)
 
 	_next_boss_label = Label.new()
@@ -68,7 +68,7 @@ func show_draft(
 	_show_token += 1
 	var token: int = _show_token
 	visible = true; _locked = true
-	_title_label.text = "VƯỢT TẦNG %d! CHỌN 1 CỔ VẬT" % floor_cleared
+	_title_label.text = "FLOOR %d CLEARED! DRAFT 1 OF 3 RELICS" % floor_cleared
 	if not next_preview.is_empty():
 		var aff: Array = next_preview.get("affix_names", [])
 		var b_name: String = str(next_preview.get("biome_name", ""))
@@ -78,7 +78,7 @@ func show_draft(
 		for a in aff: extra.append(str(a))
 		var extra_txt: String = ("  [%s]" % ", ".join(extra)) if not extra.is_empty() else ""
 		var prefix: String = ("%s • " % b_name) if not b_name.is_empty() else ""
-		_next_boss_label.text = "Tầng %d: %s%s — %s%s" % [int(next_preview["floor_num"]), prefix, str(next_preview["boss_name"]), str(next_preview["desc"]), extra_txt]
+		_next_boss_label.text = "Floor %d: %s%s — %s%s" % [int(next_preview["floor_num"]), prefix, str(next_preview["boss_name"]), str(next_preview["desc"]), extra_txt]
 		_next_boss_label.visible = true
 	else:
 		_next_boss_label.visible = false
@@ -91,8 +91,8 @@ func show_draft(
 		var cur_lv: int = int(relic_levels.get(rid, 0))
 		var is_boss: bool = RelicDatabase.is_boss_relic(rid)
 		var is_biome: bool = RelicDatabase.is_biome_relic(rid)
-		var tier_tag: String = "[DI VẬT BOSS] " if is_boss else ("[BẢN ĐỊA] " if is_biome else "")
-		var lv_tag: String = ("[NÂNG CẤP Lv.%d]" % (cur_lv + 1)) if cur_lv > 0 else "[MỚI]"
+		var tier_tag: String = "[BOSS RELIC] " if is_boss else ("[BIOME] " if is_biome else "")
+		var lv_tag: String = ("[UPGRADE LV.%d]" % (cur_lv + 1)) if cur_lv > 0 else "[NEW]"
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(0, 90)
 		btn.disabled = true; btn.modulate.a = 0.45

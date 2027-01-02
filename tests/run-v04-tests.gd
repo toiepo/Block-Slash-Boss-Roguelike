@@ -168,7 +168,7 @@ func _test_save_v3_and_endless_isolation() -> void:
 
 func _test_intermission_popup_and_hud_headless() -> void:
 	var ip := IntermissionPopup.new(); root.add_child(ip); await process_frame
-	ip.show_intermission(1, {"floor_num": 2, "boss_name": "Ember Stalker", "desc": "Nhịp nhanh 2 lượt", "affix_names": []}, "forge_shield", 0.5)
+	ip.show_intermission(1, {"floor_num": 2, "boss_name": "Ember Stalker", "desc": "Attacks every 2 turns", "affix_names": []}, "forge_shield", 0.5)
 	_ok(ip.is_locked(), "IntermissionPopup locked during cooldown")
 	await create_timer(0.56).timeout
 	_ok(not ip.is_locked(), "IntermissionPopup unlocked after cooldown")

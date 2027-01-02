@@ -9,8 +9,8 @@ const SKIN_IDS: Array[String] = ["chunky_toy", "cyber_neon", "dark_fantasy"]
 const SKINS: Dictionary = {
 	"chunky_toy": {
 		"id": "chunky_toy",
-		"name": "Sắc Màu Cổ Điển",
-		"subtitle": "Gạch bo tròn bóng • Khay gỗ ấm",
+		"name": "Chunky Toy",
+		"subtitle": "Glossy blocks • Classic blue",
 		"bg_pattern": "bubbles",
 		"bg_top": Color("#1E63C6"),
 		"bg_bot": Color("#0F3F8F"),
@@ -52,8 +52,8 @@ const SKINS: Dictionary = {
 	},
 	"cyber_neon": {
 		"id": "cyber_neon",
-		"name": "Kính Neon",
-		"subtitle": "Kính vát góc • Lưới sáng công nghệ",
+		"name": "Cyber Neon",
+		"subtitle": "Chamfered glass • Neon grid",
 		"bg_pattern": "circuit",
 		"bg_top": Color("#070B19"),
 		"bg_bot": Color("#0E1630"),
@@ -95,8 +95,8 @@ const SKINS: Dictionary = {
 	},
 	"dark_fantasy": {
 		"id": "dark_fantasy",
-		"name": "Cổ Tự Đá Quý",
-		"subtitle": "Đá phiến khắc rune • Ngọc vát 4 cạnh",
+		"name": "Dark Fantasy",
+		"subtitle": "Runed slate • Faceted gems",
 		"bg_pattern": "slate",
 		"bg_top": Color("#111820"),
 		"bg_bot": Color("#1B232C"),

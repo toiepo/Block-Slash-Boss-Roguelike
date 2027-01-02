@@ -33,7 +33,7 @@ func _run_all() -> void:
 
 	# Auto-opens on floor entry with intro CTA and Boss details
 	_ok(popup.visible, "BossInfoPopup auto-opens on floor 1 entry")
-	_eq(popup.get_close_button_text(), "⚔  Bắt đầu chiến đấu", "Floor entry shows start button text")
+	_eq(popup.get_close_button_text(), "⚔  Fight!", "Floor entry shows start button text")
 	var intro_txt: String = popup.get_summary_text()
 	_ok(intro_txt.contains(gs.controller.boss.boss_name), "Popup contains Boss name")
 	_ok(intro_txt.contains(gs.controller.boss.desc), "Popup contains Boss skill desc")
@@ -48,15 +48,15 @@ func _run_all() -> void:
 	gs.controller.null_double_turns = 1
 	info_btn.pressed.emit()
 	_ok(popup.visible, "BossInfoButton opens BossInfoPopup")
-	_eq(popup.get_close_button_text(), "Đóng", "Manual inspect shows close text")
+	_eq(popup.get_close_button_text(), "Close", "Manual inspect shows close text")
 	var detail_txt: String = popup.get_summary_text()
-	_ok(detail_txt.contains("Ô Lò Nung"), "Shows biome terrain description")
-	_ok(detail_txt.contains("BLITZ"), "Shows floor scenario description")
-	_ok(detail_txt.contains("Huyết Chiến"), "Shows active floor affix")
-	_ok(detail_txt.contains("Khóa cắt dọc"), "Shows locked axis restriction")
-	_ok(detail_txt.contains("Cấm cắt thẳng"), "Shows forbid_straight restriction")
-	_ok(detail_txt.contains("Cấm thả nguyên khối"), "Shows forbid_uncut restriction")
-	_ok(detail_txt.contains("1 ô Thép"), "Shows steel cell count")
+	_ok(detail_txt.contains("Forge Tile"), "Shows biome terrain description")
+	_ok(detail_txt.contains("Blitz"), "Shows floor scenario description")
+	_ok(detail_txt.contains("Bloodlust"), "Shows active floor affix")
+	_ok(detail_txt.contains("Vertical cut locked"), "Shows locked axis restriction")
+	_ok(detail_txt.contains("Straight cuts banned"), "Shows forbid_straight restriction")
+	_ok(detail_txt.contains("Full Drop (0-cut) is banned"), "Shows forbid_uncut restriction")
+	_ok(detail_txt.contains("1 Steel tile"), "Shows steel cell count")
 	_ok(detail_txt.contains("DOUBLE"), "Shows null_double restriction")
 
 	# Trigger via clicking Boss avatar frame

@@ -20,6 +20,8 @@ func _run_all() -> void:
 	_test_contour_dots_hug_piece_and_steel()
 	await _test_endless_live_hot_swap_and_settings_popup()
 	await _test_boss_challenge_isolation()
+	await V05aJuiceTests.run(self)
+	await V05aMegaJuiceTests.run(self)
 	_cleanup()
 	print("v0.5a tests finished: %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -162,27 +164,22 @@ func _test_boss_challenge_isolation() -> void:
 
 
 func _test_contour_dots_hug_piece_and_steel() -> void:
-	# T-shape (4x3, 8 cells): top bar y=0 (x=0..3), stem x=1..2 (y=1..2)
 	var t_raw: Array[Dictionary] = []
 	for x in range(4): t_raw.append({"x": x, "y": 0, "data": CellData.normal()})
 	for y in range(1, 3):
 		for x in range(1, 3): t_raw.append({"x": x, "y": y, "data": CellData.normal()})
-	var t_piece := BlockPiece.from_cells(t_raw)
-	var t_dots: Array[Vector2i] = CutSeamDotsPainter.compute_contour_dots(t_piece)
+	var t_dots: Array[Vector2i] = CutSeamDotsPainter.compute_contour_dots(BlockPiece.from_cells(t_raw))
 	_ok(not t_dots.has(Vector2i(0, 3)) and not t_dots.has(Vector2i(4, 3)), "T-shape excludes empty corners")
 	_ok(t_dots.has(Vector2i(1, 0)) and t_dots.has(Vector2i(2, 0)), "T-shape includes valid top seam vertices")
 	_eq(CutSeamDotsPainter.get_visible_dot_count(false, 0.0, t_dots), 0, "Clean Idle draws 0 dots")
 	_ok(CutSeamDotsPainter.get_visible_dot_count(true, 1.0, t_dots) == t_dots.size(), "Dragging shows contour dots")
 	var sq := _rect(3, 3)
-	var open_seams: Array = CutSeamDotsPainter.compute_cuttable_seams(sq, CutConstraints.none())
-	var steel_seams: Array = CutSeamDotsPainter.compute_cuttable_seams(sq, CutConstraints.new(CutConstraints.AxisLock.NONE, [Vector2i(1, 1)]))
-	_ok(steel_seams.size() < open_seams.size(), "Steel excludes locked internal seams")
+	var steel_c := CutConstraints.new(CutConstraints.AxisLock.NONE, [Vector2i(1, 1)])
+	_ok(CutSeamDotsPainter.compute_cuttable_seams(sq, steel_c).size() < CutSeamDotsPainter.compute_cuttable_seams(sq, CutConstraints.none()).size(), "Steel excludes locked internal seams")
 	var l_raw: Array[Dictionary] = [{"x": 0, "y": 0, "data": CellData.normal()}, {"x": 0, "y": 1, "data": CellData.normal()}, {"x": 0, "y": 2, "data": CellData.normal()}, {"x": 1, "y": 2, "data": CellData.normal()}, {"x": 2, "y": 2, "data": CellData.normal()}]
 	var l_dots: Array[Vector2i] = CutSeamDotsPainter.compute_contour_dots(BlockPiece.from_cells(l_raw))
 	_ok(not l_dots.has(Vector2i(3, 0)) and l_dots.size() > 0, "L-shape excludes empty corner (3,0)")
-	var open_paths: Array = CutSeamDotsPainter.compute_valid_paths(sq, CutConstraints.none())
-	var steel_paths: Array = CutSeamDotsPainter.compute_valid_paths(sq, CutConstraints.new(CutConstraints.AxisLock.NONE, [Vector2i(1, 1)]))
-	_ok(steel_paths.size() < open_paths.size(), "Steel cell filters out locked cut paths")
+	_ok(CutSeamDotsPainter.compute_valid_paths(sq, steel_c).size() < CutSeamDotsPainter.compute_valid_paths(sq, CutConstraints.none()).size(), "Steel cell filters out locked cut paths")
 	for sid in EndlessSkinConfig.SKIN_IDS:
 		var gtex: GradientTexture2D = BottomSheetPainter.get_radial_glow_texture(sid)
 		_ok(gtex != null and gtex.fill == GradientTexture2D.FILL_RADIAL, "Radial glow texture ready for %s" % sid)

@@ -45,10 +45,10 @@ func use_slot(idx: int, gc: GameController) -> Dictionary:
 	var picked_cube: BlockPiece = null
 	if item_id == "phase_cube":
 		if gc.phase not in [GameController.Phase.READY, GameController.Phase.SLASHED]:
-			return {"used": false, "item_id": item_id, "msg": "Không dùng được sau khi đặt Mảnh 1!"}
+			return {"used": false, "item_id": item_id, "msg": "Cannot use after placing Piece 1!"}
 		picked_cube = _find_playable_double_piece(gc.board_state, gc.rng)
 		if picked_cube == null:
-			return {"used": false, "item_id": item_id, "msg": "Bàn quá chật — không có khối 0-cắt nào vừa!"}
+			return {"used": false, "item_id": item_id, "msg": "Board too full — no 0-cut block fits!"}
 	slots.remove_at(idx)
 
 	match item_id:
@@ -81,7 +81,7 @@ func use_slot(idx: int, gc: GameController) -> Dictionary:
 			gc.active_constraints = CutConstraints.none()
 
 	gc._save(); gc.state_changed.emit()
-	return {"used": true, "item_id": item_id, "msg": "Dùng %s!" % str(info.get("name", item_id))}
+	return {"used": true, "item_id": item_id, "msg": "Used %s!" % str(info.get("name", item_id))}
 
 
 func _find_playable_double_piece(board_state: BoardState, rng: RandomNumberGenerator) -> BlockPiece:
